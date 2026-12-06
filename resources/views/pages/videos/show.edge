@@ -19,8 +19,10 @@
         @link({ href: video.user.channelUrl ?? undefined, class: 'flex items-center gap-[12px]' })
           @!avatar({
             initials: video.user.initials,
+            src: video.user.avatarUrl,
+            alt: 'Foto do canal',
             class:
-              'cursor-pointer bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs',
+              'cursor-pointer bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs object-cover',
           })
           <div>
             <p class="font-semibold text-sm text-foreground hover:underline">{{ video.user.fullName }}</p>
@@ -105,8 +107,10 @@
           <div class="flex gap-4 items-center">
             @!avatar({
               initials: auth.user?.initials,
+              src: auth.user?.avatarUrl,
+              alt: 'Sua foto',
               class:
-                'cursor-pointer bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs',
+                'cursor-pointer bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs object-cover shrink-0',
             })
             @!ui.input({
               name: 'text',
@@ -129,8 +133,10 @@
             @link({ href: comment.user.channelUrl ?? undefined, class: 'shrink-0' })
               @!avatar({
                 initials: comment.user.initials,
+                src: comment.user.avatarUrl,
+                alt: `Foto de ${comment.user.fullName}`,
                 class:
-                  'cursor-pointer bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs',
+                  'cursor-pointer bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs object-cover',
               })
             @end
             <div class="flex flex-col gap-[3px]">

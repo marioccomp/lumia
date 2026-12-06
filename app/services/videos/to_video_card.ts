@@ -11,6 +11,8 @@ export default function toVideoCard(video: Video, { relativeDate = true } = {}) 
     channelId: video.user.id,
     channel: video.user.fullName ?? video.user.email,
     channelUrl: video.user.channelUrl,
+    channelAvatarUrl: video.user.avatarUrl,
+    channelInitials: video.user.initials,
     postedAt: relativeDate
       ? (video.createdAt?.toRelative() ?? '')
       : (video.createdAt?.toISO() ?? ''),

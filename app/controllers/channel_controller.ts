@@ -76,7 +76,7 @@ export default class ChannelController {
       channelUser,
       isOwner,
       hasSubscribed: !!subscription,
-      avatarUrl: channelUser.avatarKey ? storage.url(channelUser.avatarKey) : null,
+      avatarUrl: channelUser.avatarUrl,
       coverUrl: channelUser.coverKey ? storage.url(channelUser.coverKey) : null,
       stats: {
         subscribers: Number(subscribers[0].$extras.total ?? 0),
@@ -99,7 +99,7 @@ export default class ChannelController {
 
     return view.render('pages/channels/edit', {
       channelUser,
-      avatarUrl: channelUser.avatarKey ? storage.url(channelUser.avatarKey) : null,
+      avatarUrl: channelUser.avatarUrl,
       coverUrl: channelUser.coverKey ? storage.url(channelUser.coverKey) : null,
     })
   }

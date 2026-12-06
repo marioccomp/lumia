@@ -1,4 +1,4 @@
-@layout()
+@layout({ title: video.title })
   <div class="flex flex-col gap-8 xl:flex-row xl:items-start">
   <div class="w-full min-w-0 flex flex-col gap-[20px] xl:flex-1">
     <media-player
@@ -179,7 +179,7 @@
                   :class="liked ? 'text-primary-text' : 'text-muted-foreground hover:text-foreground'"
                   class="flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium transition-colors"
                 >
-                  <span class="icon-[lucide--thumbs-up] size-3.5" aria-hidden="true"></span>
+                  <span class="size-3.5" :class="liked ? 'icon-[tabler--thumb-up-filled]' : 'icon-[tabler--thumb-up]'" aria-hidden="true"></span>
                   <span x-text="count"></span>
                 </button>
               </div>
@@ -222,13 +222,13 @@
                       :class="liked ? 'text-primary-text' : 'text-muted-foreground hover:text-foreground'"
                       class="flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium transition-colors"
                     >
-                      <span class="icon-[lucide--thumbs-up] size-3.5" aria-hidden="true"></span>
+                      <span class="size-3.5" :class="liked ? 'icon-[tabler--thumb-up-filled]' : 'icon-[tabler--thumb-up]'" aria-hidden="true"></span>
                       <span x-text="count">{{ comment.likesCount }}</span>
                     </button>
                   </div>
                 @else
                   <p class="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
-                    <span class="icon-[lucide--thumbs-up] size-3.5" aria-hidden="true"></span>
+                    <span class="icon-[tabler--thumb-up] size-3.5" aria-hidden="true"></span>
                     {{ comment.likesCount }}
                   </p>
                 @end

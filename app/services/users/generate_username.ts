@@ -1,5 +1,6 @@
 import db from '@adonisjs/lucid/services/db'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import { RESERVED_USERNAMES } from '#services/users/reserved_usernames'
 
 export default async function generateUsername(
   email: string,
@@ -19,7 +20,10 @@ export default async function generateUsername(
   let username = base
   let suffix = 1
 
-  while (await client.from('users').where('username', username).first()) {
+  while (
+    RESERVED_USERNAMES.includes(username) ||
+    (await client.from('users').where('username', username).first())
+  ) {
     suffix++
     username = `${base}${suffix}`
   }

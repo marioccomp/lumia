@@ -1,4 +1,4 @@
-@layout()
+@layout({ title: channelUser.fullName || channelUser.username })
   <section class="flex flex-col gap-6" x-data="{abaAtiva: 'videos'}">
     <div
       class="relative h-36 w-full overflow-hidden rounded-card border border-border bg-linear-to-r from-primary/35 to-primary sm:h-44"

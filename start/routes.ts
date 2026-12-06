@@ -10,6 +10,7 @@
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
+import { USERNAME_ROUTE_PATTERN } from '#services/users/reserved_usernames'
 
 router.get('/', [controllers.Home, 'show']).as('home')
 router.get('/videos', [controllers.Videos, 'list']).as('videos.list')
@@ -99,6 +100,6 @@ router
   .get('/:username', [controllers.Channel, 'show'])
   .as('channels.show')
   .where('username', {
-    match: /^@[a-zA-Z0-9_]+$/,
-    cast: (value) => value.slice(1).toLowerCase(),
+    match: USERNAME_ROUTE_PATTERN,
+    cast: (value) => value.toLowerCase(),
   })

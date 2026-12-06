@@ -13,10 +13,10 @@ import User from '#models/user'
 import toVideoCard from '#services/videos/to_video_card'
 
 export default class ChannelController {
-  async me({ auth, view }: HttpContext) {
-    const channelUser = auth.getUserOrFail()
+  async me({ auth, response }: HttpContext) {
+    const user = auth.getUserOrFail()
 
-    return this.renderChannel(view, channelUser, channelUser)
+    return response.redirect(user.channelUrl ?? '/')
   }
 
   async show({ auth, params, view }: HttpContext) {
@@ -177,6 +177,6 @@ export default class ChannelController {
       status: 'success',
     })
 
-    return response.redirect().toRoute('channels.me')
+    return response.redirect(channelUser.channelUrl ?? '/')
   }
 }

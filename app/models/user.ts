@@ -29,7 +29,7 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
   }
 
   get channelUrl() {
-    return this.username ? `/@${this.username}` : null
+    return this.username ? `/${this.username}` : null
   }
 
   get avatarUrl() {

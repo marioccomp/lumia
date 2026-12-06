@@ -1,4 +1,4 @@
-@layout()
+@layout({ title: q ? `${q} · Busca` : 'Busca' })
   <section class="flex flex-col gap-6">
     <header class="flex flex-col gap-1">
       @if(q)

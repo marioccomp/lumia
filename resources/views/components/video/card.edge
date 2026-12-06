@@ -55,7 +55,29 @@
   <div class="flex flex-col gap-[5px]">
     <h2 data-card-title class="font-semibold text-sm leading-[20px]" x-text="title">{{ title }}</h2>
     <div class="flex flex-col gap-[1px]">
-      <p class="font-normal text-muted-foreground text-xs">{{ channel }} · {{ duration }}</p>
+      <p class="flex items-center gap-1.5 font-normal text-muted-foreground text-xs">
+        @!avatar({
+          initials: channelInitials,
+          src: channelAvatarUrl,
+          alt: `Foto de ${channel}`,
+          role: channelUrl ? 'link' : false,
+          '@click.prevent.stop': channelUrl ? `window.location.href = '${channelUrl}'` : false,
+          class:
+            'size-5 shrink-0 cursor-pointer rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[9px] font-semibold object-cover',
+        })
+        <span class="min-w-0 truncate">
+          @if(channelUrl)
+            <span
+              role="link"
+              class="cursor-pointer hover:text-foreground"
+              @click.prevent.stop="window.location.href = '{{ channelUrl }}'"
+            >{{ channel }}</span>
+          @else
+            {{ channel }}
+          @end
+          · {{ duration }}
+        </span>
+      </p>
       <p class="font-normal text-muted-foreground text-xs">
         {{ views }}
         visualizações ·

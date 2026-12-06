@@ -6,6 +6,7 @@ import { hasMany } from '@adonisjs/lucid/orm'
 import Video from '#models/video'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 import ChannelLink from '#models/channel_link'
+import storage from '#services/storage/index'
 
 /**
  * User model represents a user in the application.
@@ -25,6 +26,14 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
       return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase()
     }
     return `${first.slice(0, 2)}`.toUpperCase()
+  }
+
+  get channelUrl() {
+    return this.username ? `/@${this.username}` : null
+  }
+
+  get avatarUrl() {
+    return this.avatarKey ? storage.url(this.avatarKey) : null
   }
 
   @hasMany(() => ChannelLink) declare links: HasMany<typeof ChannelLink>

@@ -3,6 +3,7 @@ import { signupValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import mail from '@adonisjs/mail/services/main'
 import { renderEmail } from '../../config/mail.ts'
+import generateUsername from '#services/users/generate_username'
 import env from '#start/env'
 
 /**
@@ -23,7 +24,10 @@ export default class NewAccountController {
    */
   async store({ request, response, auth }: HttpContext) {
     const payload = await request.validateUsing(signupValidator)
-    const user = await User.create({ ...payload })
+    const user = await User.create({
+      ...payload,
+      username: await generateUsername(payload.email),
+    })
 
     const html = await renderEmail('emails/welcome_email', {
       user,

@@ -1,0 +1,66 @@
+<a
+  href="{{ route('dataset.show', { id: item.id }) }}"
+  class="group flex flex-col gap-4 rounded-card border border-border bg-card p-5 transition-colors hover:border-primary/50"
+>
+  <div class="flex items-start gap-3">
+    <span
+      class="flex size-10 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary-text"
+    >
+      <span class="icon-[lucide--database] size-5" aria-hidden="true"></span>
+    </span>
+    <div class="flex min-w-0 flex-col">
+      <h3 class="truncate font-semibold group-hover:text-primary-text">{{ item.name }}</h3>
+      <p class="truncate text-xs text-muted-foreground">
+        {{ item.isOwner ? 'Você' : item.author }} · {{ item.postedAt }}
+      </p>
+    </div>
+    <div class="ml-auto flex shrink-0 items-center gap-1.5">
+      @if(item.visibility === 'private')
+        <span
+          class="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs text-muted-foreground"
+          title="Só você vê este dataset"
+        >
+          <span class="icon-[lucide--lock] size-3" aria-hidden="true"></span>
+          Privado
+        </span>
+      @end
+      <span
+        class="rounded-full border border-border bg-surface px-2 py-0.5 text-xs uppercase text-muted-foreground"
+      >{{ item.format }}</span>
+    </div>
+  </div>
+
+  <p class="line-clamp-2 min-h-10 text-sm text-muted-foreground">
+    {{ item.description || 'Sem descrição.' }}
+  </p>
+
+  @if(item.columns.length)
+    <div class="flex flex-wrap gap-1.5">
+      @each(column in item.columns.slice(0, 4))
+        <span class="rounded-full border border-border bg-surface px-2 py-0.5 text-xs">
+          {{ column.name }}
+        </span>
+      @end
+      @if(item.columns.length > 4)
+        <span class="px-1 py-0.5 text-xs text-muted-foreground">
+          +{{ item.columns.length - 4 }}
+        </span>
+      @end
+    </div>
+  @end
+
+  <dl class="mt-auto grid grid-cols-3 gap-2 border-t border-border pt-4 text-center">
+    <div>
+      <dt class="text-xs text-muted-foreground">Linhas</dt>
+      <dd class="text-sm font-semibold">{{ item.rowCount.toLocaleString('pt-BR') }}</dd>
+    </div>
+    <div>
+      <dt class="text-xs text-muted-foreground">Tamanho</dt>
+      <dd class="text-sm font-semibold">{{ item.sizeLabel }}</dd>
+    </div>
+    <div>
+      <dt class="text-xs text-muted-foreground">Exercícios</dt>
+      <dd class="text-sm font-semibold">{{ item.exercisesCount }}</dd>
+    </div>
+  </dl>
+</a>

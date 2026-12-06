@@ -5,8 +5,14 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 export default class UserSubscribesController {
   async subscribe({ auth, params, response }: HttpContext) {
-    const channelId = params.id
+    const channelId = Number(params.id)
     const subscriberId = auth.getUserOrFail().id
+
+    if (channelId === subscriberId) {
+      return response.badRequest({
+        message: 'Você não pode se inscrever no seu próprio canal',
+      })
+    }
 
     const subscription = await UserSubscribe.firstOrCreate({
       channelId,

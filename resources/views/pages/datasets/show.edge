@@ -1,28 +1,237 @@
 @layout()
-  <h1>{{ dataset.name }}</h1>
-  @if(dataset.description)
-    <p>{{ dataset.description }}</p>
-  @end
+  <section class="flex flex-col gap-6">
+    <header class="flex flex-col gap-3">
+      @link({
+        route: 'datasets.list',
+        class: 'inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground',
+      })
+        <span class="icon-[lucide--arrow-left] size-4" aria-hidden="true"></span>
+        Datasets
+      @end
 
-  <p>
-    Abaixo você poderá fazer qualquer consulta SQL de leitura do dataset acima. Lembrando que estamos rodando a engine DuckDB, então caso queira algo específico, consulte a documentação
-  </p>
+      <div class="flex flex-wrap items-start gap-4">
+        <span
+          class="flex size-14 shrink-0 items-center justify-center rounded-card bg-primary/10 text-primary-text"
+        >
+          <span class="icon-[lucide--database] size-7" aria-hidden="true"></span>
+        </span>
 
-  <div
-    class="flex flex-col gap-3"
-    x-data="sqlEditor"
-    data-id="{{ dataset.id }}"
-    data-schema="{{ dataset.schema }}"
-  >
-    <div x-ref="editor" class="[&_.cm-editor]:h-64"></div>
-    @!ui.button({
-      '@click': 'executeQuery(getQuery())',
-      text: 'Executar',
-      class: 'self-end',
-    })
-    <p x-show="loading">Executando...</p>
-    <p x-show="error" x-text="error"></p>
-    <p id="sql-preview">Preview do dataset:</p>
-    <div x-ref="result" class="[&_.gridjs-table]:table-auto [&_td]:whitespace-nowrap"></div>
-  </div>
+        <div class="flex min-w-0 flex-col gap-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-2xl font-semibold">{{ dataset.name }}</h1>
+            <span
+              class="rounded-full border border-border bg-surface px-2 py-0.5 text-xs uppercase text-muted-foreground"
+            >{{ dataset.format }}</span>
+            @if(dataset.visibility === 'private')
+              <span
+                class="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs text-muted-foreground"
+              >
+                <span class="icon-[lucide--lock] size-3" aria-hidden="true"></span>
+                Privado
+              </span>
+            @end
+            @if(isOwner)
+              <span
+                class="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs text-primary-text"
+              >Seu dataset</span>
+            @end
+          </div>
+          <p class="text-xs text-muted-foreground">
+            Enviado por {{ isOwner ? 'você' : (dataset.user.fullName ?? 'Comunidade') }}
+            @if(dataset.createdAt)
+              em {{ dataset.createdAt.toFormat('dd/MM/yyyy') }}
+            @end
+            · arquivo original: {{ dataset.originalFilename }}
+          </p>
+          @if(dataset.description)
+            <p class="mt-1 max-w-3xl text-sm text-muted-foreground">{{ dataset.description }}</p>
+          @end
+        </div>
+
+        @if(auth.user)
+          <div class="flex w-full flex-wrap gap-2 lg:ml-auto lg:w-auto">
+            @link({
+              route: 'exercises.create',
+              routeOptions: { qs: { dataset: dataset.id } },
+              class:
+                'inline-flex items-center justify-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover',
+            })
+              <span class="icon-[lucide--notebook-pen] size-4" aria-hidden="true"></span>
+              Criar exercício
+            @end
+          </div>
+        @end
+      </div>
+    </header>
+
+    @let(datasetStats = [
+      { label: 'Linhas', value: (dataset.rowCount ?? 0).toLocaleString('pt-BR') },
+      { label: 'Colunas', value: dataset.columns.length },
+      { label: 'Tamanho', value: dataset.sizeLabel },
+      { label: 'Exercícios', value: exercisesCount },
+    ])
+    <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      @each(stat in datasetStats)
+        <div class="flex flex-col gap-1 rounded-card border border-border bg-card p-4">
+          <dt class="text-xs text-muted-foreground">{{ stat.label }}</dt>
+          <dd class="text-2xl font-semibold">{{ stat.value }}</dd>
+        </div>
+      @end
+    </dl>
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="flex min-w-0 flex-col gap-6">
+        @if(auth.user)
+          <div
+            class="flex flex-col gap-4 rounded-card border border-border bg-card p-6"
+            x-data="datasetExplorer"
+            data-id="{{ dataset.id }}"
+            data-columns="{{ JSON.stringify(dataset.columns) }}"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-col">
+                <h2 class="text-lg font-semibold">Consultar com SQL</h2>
+                <p class="text-xs text-muted-foreground">
+                  Motor DuckDB. A tabela se chama <code class="text-foreground">dataset</code>.
+                  Ctrl+Enter executa.
+                </p>
+              </div>
+              @!ui.button({
+                text: 'Executar',
+                '@click': 'run()',
+                ':disabled': 'loading',
+              })
+            </div>
+
+            @let(firstColumn = dataset.columns[0]?.name)
+            @let(examples = [
+              { label: 'Primeiras linhas', sql: 'SELECT *\nFROM dataset\nLIMIT 10' },
+              { label: 'Contar linhas', sql: 'SELECT COUNT(*) AS total\nFROM dataset' },
+            ])
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-muted-foreground">Exemplos:</span>
+              @each(example in examples)
+                <button
+                  type="button"
+                  class="cursor-pointer rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                  @click="useExample({{ JSON.stringify(example.sql) }})"
+                >{{ example.label }}</button>
+              @end
+              @if(firstColumn)
+                <button
+                  type="button"
+                  class="cursor-pointer rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                  @click="useExample({{ JSON.stringify(`SELECT \"${firstColumn}\", COUNT(*) AS total\nFROM dataset\nGROUP BY 1\nORDER BY total DESC\nLIMIT 10`) }})"
+                >Mais frequentes em {{ firstColumn }}</button>
+              @end
+            </div>
+
+            <div
+              x-ref="editor"
+              @keydown.ctrl.enter.prevent="run()"
+              class="overflow-hidden rounded-control border border-border [&_.cm-editor]:min-h-40 [&_.cm-editor]:max-h-96"
+            ></div>
+
+            <p
+              x-show="error"
+              x-text="error"
+              class="rounded-control border border-live/30 bg-live/10 px-3 py-2 text-sm text-live"
+            ></p>
+
+            <div class="flex flex-col gap-2">
+              <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                <span x-show="loading">Executando...</span>
+                <template x-if="result && !loading">
+                  <span>
+                    <span x-text="`${result.rows} linha(s) × ${result.columns} coluna(s) em ${result.ms} ms`"></span>
+                    <span x-show="result.truncated" class="text-warning">
+                      · mostrando só as primeiras {{ limits.maxRows }}
+                    </span>
+                  </span>
+                </template>
+              </p>
+              <div
+                x-ref="result"
+                class="overflow-x-auto [&_.gridjs-table]:table-auto [&_td]:whitespace-nowrap"
+              ></div>
+            </div>
+          </div>
+        @else
+          <div
+            class="flex flex-col items-center gap-3 rounded-card border border-dashed border-border p-10 text-center"
+          >
+            <span class="icon-[lucide--lock] size-6 text-muted-foreground" aria-hidden="true"></span>
+            <p class="text-sm text-muted-foreground">
+              Entre na sua conta para consultar este dataset com SQL.
+            </p>
+            @!link({
+              route: 'session.create',
+              text: 'Entrar',
+              class:
+                'rounded-control bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover',
+            })
+          </div>
+        @end
+
+        <div class="flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-semibold">Exercícios com este dataset</h2>
+            @if(exercisesCount > dataset.exercises.length)
+              @link({
+                route: 'exercises.index',
+                class: 'text-sm text-primary-text hover:underline',
+              })
+                Ver todos
+              @end
+            @end
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            @each(exercise in dataset.exercises)
+              <a
+                href="{{ route('exercises.show', { id: exercise.id }) }}"
+                class="flex flex-col gap-2 rounded-card border border-border bg-card p-4 transition-colors hover:border-primary/50"
+              >
+                <div class="flex items-center gap-2">
+                  @!exercise.difficultyBadge({
+                    difficulty: exercise.difficulty,
+                    label: exercise.difficultyLabel,
+                  })
+                  <span class="text-xs text-muted-foreground">{{ exercise.kindLabel }}</span>
+                </div>
+                <p class="font-medium">{{ exercise.title }}</p>
+              </a>
+            @else
+              <p class="col-span-full rounded-card border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                Nenhum exercício usa este dataset ainda.
+              </p>
+            @end
+          </div>
+        </div>
+      </div>
+
+      <aside class="flex flex-col gap-4">
+        <div class="flex flex-col gap-3 rounded-card border border-border bg-card p-5">
+          <h2 class="font-semibold">Colunas</h2>
+          <ul class="flex flex-col divide-y divide-border rounded-control border border-border text-sm">
+            @each(column in dataset.columns)
+              <li class="flex items-center justify-between gap-2 px-3 py-2">
+                <span class="truncate font-medium">{{ column.name }}</span>
+                <span class="shrink-0 font-mono text-xs text-muted-foreground">{{ column.type }}</span>
+              </li>
+            @else
+              <li class="px-3 py-2 text-muted-foreground">Esquema indisponível.</li>
+            @end
+          </ul>
+        </div>
+
+        <div
+          class="flex flex-col gap-1 rounded-card border border-border bg-surface p-5 text-xs text-muted-foreground"
+        >
+          <p class="font-medium text-foreground">Limites</p>
+          <p>Só consultas SELECT, uma por vez.</p>
+          <p>Até {{ limits.maxRows }} linhas, com tempo máximo de {{ limits.timeoutSeconds }}s.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
 @end

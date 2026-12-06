@@ -14,6 +14,7 @@ import router from '@adonisjs/core/services/router'
 router.get('/', [controllers.Home, 'show']).as('home')
 router.get('/videos', [controllers.Videos, 'list']).as('videos.list')
 router.get('/datasets', [controllers.Datasets, 'list']).as('datasets.list')
+router.get('/busca', [controllers.Search, 'index']).as('search')
 
 router
   .group(() => {
@@ -34,6 +35,7 @@ router
     router.get('/videos/new/:id', [controllers.Videos, 'created']).as('videos.created')
     router.post('/videos/new', [controllers.Videos, 'store']).as('videos.store')
     router.post('/videos/:id/comments', [controllers.Comments, 'create'])
+    router.post('/videos/:id/comments/like', [controllers.Comments, 'toggleLike'])
     router.post('/videos/:id/like', [controllers.Likes, 'store'])
     router.post('/videos/:id/save', [controllers.Videos, 'save'])
     router.delete('/videos/:id/save', [controllers.Videos, 'unsave'])
@@ -48,8 +50,33 @@ router
     router.get('/datasets/new', [controllers.Datasets, 'create']).as('datasets.create')
     router.post('/datasets', [controllers.Datasets, 'store']).as('datasets.store')
     router.post('/dataset/:id/query', [controllers.Datasets, 'execute']).as('dataset.execute')
+
+    router.get('/exercicios/novo', [controllers.Exercises, 'create']).as('exercises.create')
+    router.post('/exercicios', [controllers.Exercises, 'store']).as('exercises.store')
+    router
+      .get('/exercicios/:id/editar', [controllers.Exercises, 'edit'])
+      .as('exercises.edit')
+      .where('id', router.matchers.number())
+    router
+      .put('/exercicios/:id', [controllers.Exercises, 'update'])
+      .as('exercises.update')
+      .where('id', router.matchers.number())
+    router
+      .delete('/exercicios/:id', [controllers.Exercises, 'destroy'])
+      .as('exercises.destroy')
+      .where('id', router.matchers.number())
+    router
+      .post('/exercicios/:id/tentativas', [controllers.Exercises, 'attempt'])
+      .as('exercises.attempt')
+      .where('id', router.matchers.number())
   })
   .use(middleware.auth())
+
+router.get('/exercicios', [controllers.Exercises, 'index']).as('exercises.index')
+router
+  .get('/exercicios/:id', [controllers.Exercises, 'show'])
+  .as('exercises.show')
+  .where('id', router.matchers.number())
 
 router.get('/health/live', [controllers.HealthChecks, 'live'])
 router.get('datasets/:id', [controllers.Datasets, 'show']).as('dataset.show')

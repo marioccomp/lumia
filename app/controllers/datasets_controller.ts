@@ -5,14 +5,13 @@ import storage from '#services/storage/index'
 import { createDatasetValidator } from '#validators/dataset'
 import type { HttpContext } from '@adonisjs/core/http'
 import { randomUUID } from 'node:crypto'
-import { createReadStream, createWriteStream } from 'node:fs'
-import { type DuckDBConnection, DuckDBInstance, StatementType } from '@duckdb/node-api'
-import { stat, rm, mkdir } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { type DuckDBConnection, DuckDBInstance } from '@duckdb/node-api'
+import { stat } from 'node:fs/promises'
 import logger from '@adonisjs/core/services/logger'
-import path from 'node:path'
-import { pipeline } from 'node:stream/promises'
-import app from '@adonisjs/core/services/app'
 import { executeQueryValidator } from '#validators/query'
+import toDatasetCard from '#services/datasets/to_dataset_card'
+import { QUERY_LIMITS, QueryError, runDatasetQuery } from '#services/datasets/query_runner'
 
 const readers = {
   csv: 'read_csv',
@@ -21,72 +20,70 @@ const readers = {
 }
 
 export default class DatasetsController {
-  async create({ view }: HttpContext) {
-    return view.render('pages/datasets/create')
+  async create({ view, request }: HttpContext) {
+    return view.render('pages/datasets/create', {
+      fromExercise: request.input('from') === 'exercicio',
+    })
   }
 
-  async show({ view, params }: HttpContext) {
-    const dataset = await Dataset.findOrFail(params.id)
-    return view.render('pages/datasets/show', { dataset })
+  private findVisibleDataset(id: number, userId?: number) {
+    return Dataset.visibleTo(userId).where('id', id).firstOrFail()
   }
 
-  async list({ view }: HttpContext) {
-    const datasets = await Dataset.query().where('visibility', 'public')
+  async show({ view, params, auth }: HttpContext) {
+    const user = auth.user
+    const dataset = await Dataset.visibleTo(user?.id)
+      .where('id', params.id)
+      .preload('user')
+      .preload('exercises', (q) => q.orderBy('createdAt', 'desc').limit(6))
+      .withCount('exercises')
+      .firstOrFail()
 
-    return view.render('pages/datasets/list', { datasets: datasets })
+    return view.render('pages/datasets/show', {
+      dataset,
+      isOwner: dataset.userId === user?.id,
+      exercisesCount: Number(dataset.$extras.exercises_count ?? 0),
+      limits: { maxRows: QUERY_LIMITS.maxRows, timeoutSeconds: QUERY_LIMITS.timeoutMs / 1000 },
+    })
   }
 
-  async execute({ request, session, params, response }: HttpContext) {
-    const id = params.id
+  async list({ view, auth, request }: HttpContext) {
+    const user = auth.user
+    const onlyMine = !!user && request.input('aba') === 'meus'
+    const search = String(request.input('q') ?? '').trim()
 
+    const datasets = await Dataset.visibleTo(user?.id)
+      .if(onlyMine, (q) => q.where('userId', user!.id))
+      .if(search, (q) =>
+        q.where((sub) =>
+          sub.whereLike('name', `%${search}%`).orWhereLike('description', `%${search}%`)
+        )
+      )
+      .preload('user')
+      .withCount('exercises')
+      .orderBy('createdAt', 'desc')
+
+    return view.render('pages/datasets/list', {
+      datasets: datasets.map((d) => toDatasetCard(d, user?.id)),
+      onlyMine,
+      search,
+    })
+  }
+
+  async execute({ request, params, response, auth }: HttpContext) {
     const { query } = await request.validateUsing(executeQueryValidator)
 
-    const dataset = await Dataset.findOrFail(id)
-
-    await mkdir(app.tmpPath('datasets'), { recursive: true })
-
-    const tmp = path.join(app.tmpPath('datasets'), `${randomUUID()}.parquet`)
-    await pipeline(await storage.getStream(dataset.storageKey), createWriteStream(tmp))
-    let instance: DuckDBInstance | undefined
-    let connection: DuckDBConnection | undefined
+    const dataset = await this.findVisibleDataset(params.id, auth.getUserOrFail().id)
 
     try {
-      instance = await DuckDBInstance.create()
-      connection = await instance.connect()
-
-      await connection.run(`CREATE TABLE dataset AS SELECT * FROM read_parquet('${tmp}')`)
-
-      const extracted = await connection.extractStatements(query)
-
-      if (extracted.count !== 1) {
-        return response.badRequest({ error: 'Envie apenas um comando por vez' })
-      }
-
-      const prepared = await extracted.prepare(0)
-
-      if (prepared.statementType !== StatementType.SELECT) {
-        return response.badRequest({ error: 'Apenas consultas SELECT são permitidas' })
-      }
-
-      await connection.run('SET enable_external_access = false')
-      await connection.run('SET lock_configuration = true')
-
-      const result = await connection.runAndReadAll(query)
-
-      const rows = result.getRowsJson()
-      const columns = result.columnNames()
-      logger.info(rows, 'linhas retornadas')
-      return response.status(200).json({
-        rows,
-        columns,
-      })
+      const { columns, rows, truncated } = await runDatasetQuery(dataset, query)
+      return response.ok({ columns, rows, truncated })
     } catch (e) {
+      if (e instanceof QueryError) {
+        return response.badRequest({ error: e.message })
+      }
       logger.error(e, 'Erro na execucao da query')
-      return response.badRequest({ e })
-    } finally {
-      connection?.closeSync()
-      instance?.closeSync()
-      await rm(tmp, { force: true })
+      return response.internalServerError({ error: 'Erro inesperado ao executar a consulta' })
     }
   }
 
@@ -135,7 +132,7 @@ export default class DatasetsController {
 
       const { size } = await stat(saida)
 
-      await Dataset.create({
+      const dataset = await Dataset.create({
         name: data.name,
         storageKey: key,
         description: data.description,
@@ -148,7 +145,11 @@ export default class DatasetsController {
         rowCount: rowCount,
       })
       session.flash('success', 'Dataset enviado com sucesso')
-      return response.redirect().back()
+
+      if (request.input('from') === 'exercicio') {
+        return response.redirect().toRoute('exercises.create', {}, { qs: { dataset: dataset.id } })
+      }
+      return response.redirect().toRoute('dataset.show', { id: dataset.id })
     } catch (e) {
       logger.error(e, 'erro no dataset upload')
       session.flash('error', 'Erro no upload do dataset')
@@ -156,7 +157,6 @@ export default class DatasetsController {
     } finally {
       connection?.closeSync()
       instance?.closeSync()
-      // if (saida) await rm(saida, { force: true }) depois descomenta, mas quero ver o arquivo temporario gerado
     }
   }
 }

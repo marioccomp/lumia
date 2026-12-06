@@ -1,12 +1,12 @@
 @layout()
   <div class="explore-page">
-    <section class="view-videos">
+    <section>
       <div class="section-header">
-        <h2>Video que podem te interessar</h2>
+        <h2>Vídeos que podem te interessar</h2>
         <a href="/videos">Ver todos</a>
       </div>
 
-      <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(320px,1fr))]" x-data>
+      <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]" x-data>
         @each(video in videos)
           <a href="{{ route('videos.show', { id: video.id }) }}">
             @!video.card({
@@ -20,31 +20,69 @@
               postedAt: video.postedAt,
             })
           </a>
+        @else
+          <p class="col-span-full rounded-card border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            Ainda não há vídeos publicados.
+          </p>
         @end
       </div>
     </section>
 
-    <section class="view-cursos">
+    <section>
       <div class="section-header">
-        <h2>Cursos que você pode gostar</h2>
-        <a href="/cursos">Ver todos</a>
+        <div class="flex flex-col gap-1">
+          <h2>Exercícios para praticar</h2>
+          <p class="text-sm text-muted-foreground">
+            Resolva com SQL. Nos que têm gabarito, a correção é automática.
+          </p>
+        </div>
+        <a href="/exercicios">Ver todos</a>
       </div>
 
-      <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
-        @!video.card({
-          title: 'Como programar em JavaScript',
-          channel: 'Canal do Guinho',
-          views: '12 mil',
-          duration: '12:34',
-          postedAt: '3 dias',
-        })
-        @!video.card({
-          title: 'Como programar em JavaScript',
-          channel: 'Canal do Guinho',
-          views: '12 mil',
-          duration: '12:34',
-          postedAt: '3 dias',
-        })
+      <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
+        @each(exercise in exercises)
+          @!exercise.card({ item: exercise })
+        @else
+          <p class="col-span-full rounded-card border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            Nenhum exercício ainda.
+            @if(auth.user)
+              @!link({ route: 'exercises.create', text: 'Crie o primeiro', class: 'text-primary-text hover:underline' })
+            @end
+          </p>
+        @end
+      </div>
+    </section>
+
+    <section>
+      <div class="section-header">
+        <div class="flex flex-col gap-1">
+          <h2>Datasets para criar seus exercícios</h2>
+          <p class="text-sm text-muted-foreground">
+            Explore os dados com SQL ou use um deles como base para um exercício novo.
+          </p>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          @if(auth.user)
+            <a
+              href="{{ route('exercises.create') }}"
+              class="border-transparent! bg-primary! text-primary-foreground! hover:bg-primary-hover!"
+            >Criar exercício</a>
+          @end
+          <a href="/datasets">Ver todos</a>
+        </div>
+      </div>
+
+      <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
+        @each(dataset in datasets)
+          @!dataset.card({ item: dataset })
+        @else
+          <p class="col-span-full rounded-card border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            Nenhum dataset público ainda.
+            @if(auth.user)
+              @!link({ route: 'datasets.create', text: 'Envie o primeiro', class: 'text-primary-text hover:underline' })
+            @end
+          </p>
+        @end
       </div>
     </section>
   </div>

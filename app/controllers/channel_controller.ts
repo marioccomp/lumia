@@ -20,7 +20,7 @@ export default class ChannelController {
       query.orderBy('position', 'asc')
     })
 
-    const [subscribers, videosCount, courses, views, videos, savedVideos] = await Promise.all([
+    const [subscribers, videosCount, views, videos, savedVideos] = await Promise.all([
       UserSubscribe.query().where('channelId', channelUser.id).count('* as total'),
 
       Video.query()
@@ -29,12 +29,6 @@ export default class ChannelController {
         .where((query) => {
           query.where('course', false).orWhereNull('course')
         })
-        .count('* as total'),
-
-      Video.query()
-        .where('userId', channelUser.id)
-        .where('status', 'ready')
-        .where('course', true)
         .count('* as total'),
 
       View.query()
@@ -69,11 +63,10 @@ export default class ChannelController {
       stats: {
         subscribers: Number(subscribers[0].$extras.total ?? 0),
         videos: Number(videosCount[0].$extras.total ?? 0),
-        courses: Number(courses[0].$extras.total ?? 0),
         views: Number(views[0].$extras.total ?? 0),
       },
-      videos: videos.map(toVideoCard),
-      savedVideos: savedVideos.map(toVideoCard),
+      videos: videos.map((v) => toVideoCard(v, {})),
+      savedVideos: savedVideos.map((v) => toVideoCard(v, {})),
     })
   }
 

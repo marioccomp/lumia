@@ -1,0 +1,299 @@
+@let(isEdit = !!exercise)
+@let(hasOld = flashMessages.has('input'))
+@let(initial = {
+  datasetId: old('datasetId') || selectedDatasetId || '',
+  kind: old('kind') || exercise?.kind || 'gabarito',
+  difficulty: old('difficulty') || exercise?.difficulty || 'facil',
+  solutionSql: old('solutionSql') || exercise?.solutionSql || '',
+})
+@let(orderMattersChecked = hasOld ? !!old('orderMatters') : !!exercise?.orderMatters)
+@let(errors = flashMessages.get('inputErrorsBag', {}))
+
+@layout()
+  <section class="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <header class="flex flex-col gap-1">
+      @link({
+        route: isEdit ? 'exercises.show' : 'exercises.index',
+        routeParams: isEdit ? { id: exercise.id } : {},
+        class: 'inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground',
+      })
+        <span class="icon-[lucide--arrow-left] size-4" aria-hidden="true"></span>
+        {{ isEdit ? 'Voltar ao exercício' : 'Exercícios' }}
+      @end
+      <h1 class="text-2xl font-semibold">{{ isEdit ? 'Editar exercício' : 'Criar exercício' }}</h1>
+      <p class="text-sm text-muted-foreground">
+        Escolha um dataset, escreva o enunciado e, se quiser correção automática, a consulta que
+        resolve o exercício. O gabarito é o <strong>resultado</strong> dessa consulta.
+      </p>
+    </header>
+
+    @form({
+      route: isEdit ? 'exercises.update' : 'exercises.store',
+      routeParams: isEdit ? { id: exercise.id } : {},
+    })
+    <div
+      class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]"
+      x-data="exerciseForm"
+      data-initial="{{ JSON.stringify(initial) }}"
+      data-datasets="{{ JSON.stringify(datasets) }}"
+    >
+      <div class="flex flex-col gap-6">
+        <div class="flex flex-col gap-5 rounded-card border border-border bg-card p-6">
+          <h2 class="text-lg font-semibold">Informações</h2>
+
+          @!ui.input({
+            name: 'title',
+            label: 'Título',
+            value: exercise?.title || '',
+            maxlength: 80,
+            placeholder: 'Ex.: Total de vendas por mês',
+          })
+
+          @!ui.input({
+            name: 'statement',
+            label: 'Enunciado',
+            value: exercise?.statement || '',
+            multiline: true,
+            rows: 6,
+            maxlength: 2000,
+            placeholder: 'Descreva o que a consulta deve retornar. Diga quais colunas e em que ordem, pra correção ser justa.',
+          })
+
+          <fieldset class="flex flex-col gap-2">
+            <legend class="mb-1.5 text-sm text-muted-foreground">Dificuldade</legend>
+            <div class="flex flex-wrap gap-2">
+              @each(option in [
+                { value: 'facil', label: 'Fácil', on: 'border-success bg-success/10 text-success' },
+                { value: 'medio', label: 'Médio', on: 'border-warning bg-warning/10 text-warning' },
+                { value: 'dificil', label: 'Difícil', on: 'border-live bg-live/10 text-live' },
+              ])
+                <label
+                  class="cursor-pointer rounded-full border px-4 py-1.5 text-sm transition-colors"
+                  :class="difficulty === '{{ option.value }}' ? '{{ option.on }}' : 'border-border bg-surface text-muted-foreground hover:text-foreground'"
+                >
+                  <input
+                    type="radio"
+                    name="difficulty"
+                    value="{{ option.value }}"
+                    x-model="difficulty"
+                    class="sr-only"
+                  />
+                  {{ option.label }}
+                </label>
+              @end
+            </div>
+            @if(errors.difficulty)
+              <p class="text-sm text-live">{{ errors.difficulty[0] }}</p>
+            @end
+          </fieldset>
+        </div>
+
+        <div class="flex flex-col gap-5 rounded-card border border-border bg-card p-6">
+          <div class="flex flex-col gap-1">
+            <h2 class="text-lg font-semibold">Correção</h2>
+            <p class="text-sm text-muted-foreground">
+              Com gabarito, a resposta do aluno é comparada ao resultado da sua consulta. Livre, o
+              aluno pratica sem correção automática.
+            </p>
+          </div>
+
+          <div class="grid gap-3 sm:grid-cols-2">
+            @each(option in [
+              { value: 'gabarito', label: 'Com gabarito', icon: 'icon-[lucide--list-checks]', help: 'Correção automática pelo resultado' },
+              { value: 'livre', label: 'Livre', icon: 'icon-[lucide--pencil-line]', help: 'Sem correção, só prática' },
+            ])
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-control border p-4 transition-colors"
+                :class="kind === '{{ option.value }}' ? 'border-primary bg-primary/5' : 'border-border hover:bg-surface'"
+              >
+                <input
+                  type="radio"
+                  name="kind"
+                  value="{{ option.value }}"
+                  x-model="kind"
+                  class="sr-only"
+                />
+                <span class="{{ option.icon }} mt-0.5 size-5 shrink-0 text-primary-text" aria-hidden="true"></span>
+                <span class="flex flex-col">
+                  <span class="text-sm font-medium">{{ option.label }}</span>
+                  <span class="text-xs text-muted-foreground">{{ option.help }}</span>
+                </span>
+              </label>
+            @end
+          </div>
+
+          <div x-show="kind === 'gabarito'" class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-sm text-muted-foreground" for="solutionSql">
+                Consulta-solução (a tabela se chama <code class="text-foreground">dataset</code>)
+              </label>
+              @!ui.button({
+                text: 'Testar solução',
+                variant: 'secondary',
+                class: 'text-sm',
+                '@click': 'testSolution()',
+                ':disabled': 'test.loading',
+              })
+            </div>
+
+            <div
+              x-ref="editor"
+              class="overflow-hidden rounded-control border border-border [&_.cm-editor]:min-h-40 [&_.cm-editor]:max-h-80"
+            ></div>
+            <textarea id="solutionSql" name="solutionSql" x-ref="solution" class="hidden"></textarea>
+
+            @if(errors.solutionSql)
+              <p class="rounded-control border border-live/30 bg-live/10 px-3 py-2 text-sm text-live">
+                {{ errors.solutionSql[0] }}
+              </p>
+            @end
+
+            <p x-show="test.loading" class="text-sm text-muted-foreground">Executando...</p>
+            <p
+              x-show="test.error"
+              x-text="test.error"
+              class="rounded-control border border-live/30 bg-live/10 px-3 py-2 text-sm text-live"
+            ></p>
+            <div x-show="test.done" class="flex flex-col gap-2">
+              <p class="text-sm">
+                <span class="font-medium">Gabarito:</span>
+                <span x-text="`${test.columns} coluna(s) × ${test.rows} linha(s)`"></span>
+              </p>
+              <p x-show="test.truncated" class="text-sm text-warning">
+                A consulta passou de {{ limits.maxRows }} linhas. O gabarito precisa ter menos que
+                isso: use filtros, agregação ou LIMIT.
+              </p>
+              <div
+                x-ref="solutionGrid"
+                class="overflow-x-auto [&_.gridjs-table]:table-auto [&_td]:whitespace-nowrap"
+              ></div>
+            </div>
+
+            <label class="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="orderMatters"
+                value="true"
+                class="mt-0.5"
+                {{ orderMattersChecked ? 'checked' : '' }}
+              />
+              <span>
+                A ordem das linhas importa
+                <span class="block text-xs text-muted-foreground">
+                  Marque se o enunciado pede ORDER BY. Senão, qualquer ordem é aceita.
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <aside class="flex flex-col gap-4">
+        <div class="flex flex-col gap-4 rounded-card border border-border bg-card p-6">
+          <div class="flex flex-col gap-1">
+            <h2 class="text-lg font-semibold">Dataset</h2>
+            <p class="text-sm text-muted-foreground">
+              Os dados que o aluno vai consultar.
+            </p>
+          </div>
+
+          @if(datasets.length)
+            <div class="flex flex-col gap-1.5">
+              <label for="datasetId" class="text-sm text-muted-foreground">Escolha um dataset</label>
+              <select
+                id="datasetId"
+                name="datasetId"
+                x-model="datasetId"
+                class="w-full rounded-[10px] border bg-surface px-[10px] py-[12px]"
+              >
+                <option value="" disabled>Selecione...</option>
+                @each(dataset in datasets)
+                  <option value="{{ dataset.id }}">
+                    {{ dataset.name }} ({{ dataset.owner }})
+                  </option>
+                @end
+              </select>
+              @if(errors.datasetId)
+                <p class="text-sm text-live">{{ errors.datasetId[0] }}</p>
+              @end
+            </div>
+
+            <template x-if="selected">
+              <div class="flex flex-col gap-3">
+                <p x-show="selected.description" x-text="selected.description" class="text-sm text-muted-foreground"></p>
+                <dl class="grid grid-cols-2 gap-2">
+                  <div class="rounded-control bg-surface p-3">
+                    <dt class="text-xs text-muted-foreground">Linhas</dt>
+                    <dd class="font-semibold" x-text="(selected.rowCount ?? 0).toLocaleString('pt-BR')"></dd>
+                  </div>
+                  <div class="rounded-control bg-surface p-3">
+                    <dt class="text-xs text-muted-foreground">Colunas</dt>
+                    <dd class="font-semibold" x-text="selected.columns.length"></dd>
+                  </div>
+                </dl>
+                <div class="flex flex-wrap gap-1.5">
+                  <template x-for="column in selected.columns" :key="column.name">
+                    <span class="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs">
+                      <span x-text="column.name" class="font-medium"></span>
+                      <span x-text="column.type" class="text-muted-foreground"></span>
+                    </span>
+                  </template>
+                </div>
+              </div>
+            </template>
+          @else
+            <p class="rounded-control bg-surface p-3 text-sm text-muted-foreground">
+              Você ainda não tem datasets disponíveis. Envie um abaixo.
+            </p>
+          @end
+
+          <div class="flex flex-col gap-3 rounded-control border border-dashed border-border p-4">
+            <p class="text-sm font-medium">Precisa de outro dataset?</p>
+            <ul class="flex flex-col gap-1 text-xs text-muted-foreground">
+              <li>• Formatos: {{ limits.formats }}</li>
+              <li>• Tamanho máximo: {{ limits.maxFileSize }}</li>
+              <li>• Consultas devolvem até {{ limits.maxRows }} linhas e param após {{ limits.timeoutSeconds }}s</li>
+            </ul>
+            @link({
+              route: 'datasets.create',
+              routeOptions: { qs: { from: 'exercicio' } },
+              class:
+                'inline-flex items-center justify-center gap-2 rounded-control border border-border bg-surface px-3 py-2 text-sm text-foreground transition-colors hover:bg-border',
+            })
+              <span class="icon-[lucide--upload] size-4" aria-hidden="true"></span>
+              Enviar novo dataset
+            @end
+            <p class="text-xs text-muted-foreground">
+              Depois do envio você volta pra cá com ele já selecionado. O que já foi preenchido aqui
+              não é salvo.
+            </p>
+          </div>
+        </div>
+
+        <div x-show="selected" class="flex flex-col gap-3 rounded-card border border-border bg-card p-6">
+          <h2 class="text-sm font-semibold">Prévia (10 primeiras linhas)</h2>
+          <p x-show="preview.loading" class="text-sm text-muted-foreground">Carregando...</p>
+          <p x-show="preview.error" x-text="preview.error" class="text-sm text-live"></p>
+          <div
+            x-ref="previewGrid"
+            class="overflow-x-auto text-xs [&_.gridjs-table]:table-auto [&_td]:whitespace-nowrap"
+          ></div>
+        </div>
+
+        <div class="flex gap-2 lg:sticky lg:top-4">
+          @!ui.button({
+            text: isEdit ? 'Salvar alterações' : 'Criar exercício',
+            type: 'submit',
+            fullWidth: true,
+          })
+        </div>
+        @if(isEdit)
+          <p class="text-xs text-muted-foreground">
+            Ao salvar, o gabarito é recalculado e as tentativas anteriores são apagadas.
+          </p>
+        @end
+      </aside>
+    </div>
+    @end
+  </section>
+@end

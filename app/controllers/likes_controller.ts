@@ -1,19 +1,15 @@
 import Like from '#models/like'
 import { HttpContext } from '@adonisjs/core/http'
-import logger from '@adonisjs/core/services/logger'
 
 export default class LikesController {
   async store({ response, auth, params }: HttpContext) {
     const user = auth.getUserOrFail()
+    const videoId = Number(params.id)
 
-    const videoId = params.id
-
-    logger.info(`usuario ${user.fullName} dando like no video id ${videoId}`)
-
-    const like = await Like.firstOrCreate({
-      userId: user.id,
-      videoId: videoId,
-    })
+    const existing = await Like.ofVideo(videoId).where('userId', user.id).first()
+    if (!existing) {
+      await Like.create({ userId: user.id, videoId, commentId: null })
+    }
 
     return response.status(201).json({
       message: 'Like criado com sucesso',
@@ -23,14 +19,7 @@ export default class LikesController {
   async delete({ response, auth, params }: HttpContext) {
     const user = auth.getUserOrFail()
 
-    const videoId = params.id
-
-    logger.info(`usuario ${user.fullName} deletando like no video id ${videoId}`)
-
-    const like = await Like.query()
-      .where('video_id', videoId)
-      .where('user_id', user.id)
-      .firstOrFail()
+    const like = await Like.ofVideo(Number(params.id)).where('userId', user.id).firstOrFail()
 
     await like.delete()
     return response.noContent()

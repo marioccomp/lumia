@@ -10,7 +10,7 @@ export default class SavedVideosController {
     const id = Number(params.id)
 
     if (user.id !== id) {
-      response.unauthorized({
+      return response.unauthorized({
         message: 'Você não tem permissão para visualizar isso',
       })
     }

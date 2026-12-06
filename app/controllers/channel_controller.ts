@@ -9,71 +9,84 @@ import Video from '#models/video'
 import View from '#models/view'
 import UserSubscribe from '#models/user_subscribe'
 import SavedVideo from '#models/saved_video'
-import { channel } from 'node:diagnostics_channel'
+import User from '#models/user'
 import toVideoCard from '#services/videos/to_video_card'
 
 export default class ChannelController {
   async me({ auth, view }: HttpContext) {
     const channelUser = auth.getUserOrFail()
 
+    return this.renderChannel(view, channelUser, channelUser)
+  }
+
+  async show({ auth, params, view }: HttpContext) {
+    const channelUser = await User.findByOrFail('username', params.username)
+
+    return this.renderChannel(view, channelUser, auth.user)
+  }
+
+  private async renderChannel(view: HttpContext['view'], channelUser: User, viewer?: User) {
+    const isOwner = viewer?.id === channelUser.id
+
     await channelUser.load('links', (query) => {
       query.orderBy('position', 'asc')
     })
 
-    const [subscribers, videosCount, courses, views, videos, savedVideos] = await Promise.all([
+    const channelVideos = () =>
+      Video.query()
+        .where('userId', channelUser.id)
+        .where('status', 'ready')
+        .if(!isOwner, (query) => query.where('visibility', 'public'))
+        .orderBy('createdAt', 'desc')
+        .preload('user')
+        .withCount('views')
+
+    const [subscribers, views, videos, courses, savedVideos, subscription] = await Promise.all([
       UserSubscribe.query().where('channelId', channelUser.id).count('* as total'),
-
-      Video.query()
-        .where('userId', channelUser.id)
-        .where('status', 'ready')
-        .where((query) => {
-          query.where('course', false).orWhereNull('course')
-        })
-        .count('* as total'),
-
-      Video.query()
-        .where('userId', channelUser.id)
-        .where('status', 'ready')
-        .where('course', true)
-        .count('* as total'),
 
       View.query()
         .whereIn('videoId', Video.query().select('id').where('userId', channelUser.id))
         .count('* as total'),
 
-      Video.query()
-        .where('userId', channelUser.id)
-        .where('status', 'ready')
-        .where((query) => {
-          query.where('course', false).orWhereNull('course')
-        })
-        .orderBy('createdAt', 'desc')
-        .preload('user')
-        .withCount('views'),
+      channelVideos().where((query) => {
+        query.where('course', false).orWhereNull('course')
+      }),
 
-      Video.query()
-        .whereIn('id', SavedVideo.query().select('videoId').where('user_id', channelUser.id))
-        .where((query) => {
-          query.whereNot('visibility', 'private').orWhere('userId', channelUser.id)
-        })
+      channelVideos().where('course', true),
 
-        .preload('user')
-        .withCount('views'),
+      isOwner
+        ? Video.query()
+            .whereIn('id', SavedVideo.query().select('videoId').where('user_id', channelUser.id))
+            .where((query) => {
+              query.whereNot('visibility', 'private').orWhere('userId', channelUser.id)
+            })
+            .preload('user')
+            .withCount('views')
+        : [],
+
+      viewer && !isOwner
+        ? UserSubscribe.query()
+            .where('channelId', channelUser.id)
+            .where('subscriberId', viewer.id)
+            .first()
+        : null,
     ])
 
     return view.render('pages/channels/show', {
       channelUser,
-      isOwner: true,
+      isOwner,
+      hasSubscribed: !!subscription,
       avatarUrl: channelUser.avatarKey ? storage.url(channelUser.avatarKey) : null,
       coverUrl: channelUser.coverKey ? storage.url(channelUser.coverKey) : null,
       stats: {
         subscribers: Number(subscribers[0].$extras.total ?? 0),
-        videos: Number(videosCount[0].$extras.total ?? 0),
-        courses: Number(courses[0].$extras.total ?? 0),
+        videos: videos.length,
+        courses: courses.length,
         views: Number(views[0].$extras.total ?? 0),
       },
-      videos: videos.map(toVideoCard),
-      savedVideos: savedVideos.map(toVideoCard),
+      videos: videos.map((video) => toVideoCard(video)),
+      courses: courses.map((video) => toVideoCard(video)),
+      savedVideos: savedVideos.map((video) => toVideoCard(video)),
     })
   }
 

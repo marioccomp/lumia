@@ -55,7 +55,18 @@
   <div class="flex flex-col gap-[5px]">
     <h2 data-card-title class="font-semibold text-sm leading-[20px]" x-text="title">{{ title }}</h2>
     <div class="flex flex-col gap-[1px]">
-      <p class="font-normal text-muted-foreground text-xs">{{ channel }} · {{ duration }}</p>
+      <p class="font-normal text-muted-foreground text-xs">
+        @if(channelUrl)
+          <span
+            role="link"
+            class="cursor-pointer hover:text-foreground"
+            @click.prevent.stop="window.location.href = '{{ channelUrl }}'"
+          >{{ channel }}</span>
+        @else
+          {{ channel }}
+        @end
+        · {{ duration }}
+      </p>
       <p class="font-normal text-muted-foreground text-xs">
         {{ views }}
         visualizações ·

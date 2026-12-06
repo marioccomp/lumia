@@ -67,3 +67,11 @@ router
   .get('/videos/:id', [controllers.Videos, 'show'])
   .as('videos.show')
   .where('id', router.matchers.number())
+
+router
+  .get('/:username', [controllers.Channel, 'show'])
+  .as('channels.show')
+  .where('username', {
+    match: /^@[a-zA-Z0-9_]+$/,
+    cast: (value) => value.slice(1).toLowerCase(),
+  })

@@ -36,6 +36,7 @@ export type ScannedRoutes = {
     'dataset.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'channels.show': { paramsTuple: [ParamValue]; params: {'username': ParamValue} }
   }
   GET: {
     'home': { paramsTuple?: []; params?: {} }
@@ -52,6 +53,7 @@ export type ScannedRoutes = {
     'dataset.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'channels.show': { paramsTuple: [ParamValue]; params: {'username': ParamValue} }
   }
   HEAD: {
     'home': { paramsTuple?: []; params?: {} }
@@ -68,6 +70,7 @@ export type ScannedRoutes = {
     'dataset.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'channels.show': { paramsTuple: [ParamValue]; params: {'username': ParamValue} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }

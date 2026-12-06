@@ -16,18 +16,20 @@
         class="flex items-center gap-[12px]"
         x-data="subscribeButton({userId: {{ video.user.id }}, subscribed: {{ hasSubscribed }}, count: {{ subscribersCount }}})"
       >
-        @!avatar({
-          initials: video.user.initials,
-          class:
-            'cursor-pointer bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs',
-        })
-        <div>
-          <p class="font-semibold text-sm text-foreground">{{ video.user.fullName }}</p>
-          <p class="text-xs font-normal text-muted-foreground">
-            <span id="subscribers-count" x-text="count">{{ subscribersCount }}</span>
-            inscritos
-          </p>
-        </div>
+        @link({ href: video.user.channelUrl ?? undefined, class: 'flex items-center gap-[12px]' })
+          @!avatar({
+            initials: video.user.initials,
+            class:
+              'cursor-pointer bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs',
+          })
+          <div>
+            <p class="font-semibold text-sm text-foreground hover:underline">{{ video.user.fullName }}</p>
+            <p class="text-xs font-normal text-muted-foreground">
+              <span id="subscribers-count" x-text="count">{{ subscribersCount }}</span>
+              inscritos
+            </p>
+          </div>
+        @end
         @if(auth.user?.id !== video.user.id)
           @!ui.button({
             text: hasSubscribed ? 'Inscrito' : 'Inscrever-se',
@@ -124,14 +126,18 @@
       <div class="flex flex-col gap-4 mt-4">
         @each(comment in comments)
           <div class="flex gap-[12px] items-start">
-            @!avatar({
-              initials: comment.user.initials,
-              class:
-                'cursor-pointer bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs',
-            })
+            @link({ href: comment.user.channelUrl ?? undefined, class: 'shrink-0' })
+              @!avatar({
+                initials: comment.user.initials,
+                class:
+                  'cursor-pointer bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs',
+              })
+            @end
             <div class="flex flex-col gap-[3px]">
               <div class="flex gap-2 items-center">
-                <p class="text-semibold text-13px text-foreground">{{ comment.user.fullName }}</p>
+                @link({ href: comment.user.channelUrl ?? undefined, class: 'text-semibold text-13px text-foreground hover:underline' })
+                  {{ comment.user.fullName }}
+                @end
                 <p class="text-[11.5px] text-muted-foreground font-normal">
                   {{ comment.createdAt.toRelative() }}
                 </p>

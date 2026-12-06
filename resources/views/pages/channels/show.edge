@@ -12,64 +12,100 @@
       @end
     </div>
 
-    <div class="flex flex-wrap items-start gap-4">
-      @!avatar({
-        initials: channelUser.initials,
-        src: avatarUrl,
-        alt: 'Foto do canal',
-        class:
-          'size-20 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-semibold object-cover',
-      })
+    <div
+      class="flex flex-col gap-6"
+      x-data="subscribeButton({userId: {{ channelUser.id }}, subscribed: {{ hasSubscribed }}, count: {{ stats.subscribers }}})"
+    >
+      <div class="flex flex-wrap items-start gap-4">
+        @!avatar({
+          initials: channelUser.initials,
+          src: avatarUrl,
+          alt: 'Foto do canal',
+          class:
+            'size-20 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-semibold object-cover',
+        })
 
-      <div class="min-w-0 flex flex-col gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-2xl font-semibold">{{ channelUser.fullName || 'Seu canal' }}</h1>
+        <div class="min-w-0 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-2xl font-semibold">
+              {{ channelUser.fullName || (isOwner ? 'Seu canal' : '@' + channelUser.username) }}
+            </h1>
+            @if(isOwner)
+              <span
+                class="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs text-primary-text"
+              >
+                Seu canal
+              </span>
+            @end
+          </div>
+
+          <p class="text-xs text-muted-foreground">
+            @if(channelUser.username)
+              {{ '@' + channelUser.username }} ·
+            @end
+            Entrou em
+            {{ channelUser.createdAt.toFormat('dd/MM/yyyy') }}
+          </p>
+        </div>
+
+        <div class="flex w-full flex-wrap gap-2 lg:ml-auto lg:w-auto">
           @if(isOwner)
-            <span
-              class="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs text-primary-text"
-            >
-              Seu canal
-            </span>
+            @!link({
+              route: 'channels.edit',
+              text: 'Editar canal',
+              class:
+                'inline-flex items-center justify-center rounded-control border border-border bg-surface px-3 py-2 text-sm text-foreground transition-colors hover:bg-border',
+            })
+          @elseif(auth.user)
+            @!ui.button({
+              text: hasSubscribed ? 'Inscrito' : 'Inscrever-se',
+              variant: 'none',
+              class: 'px-[20px] py-[10px]',
+              'x-text': 'label',
+              ':class': 'buttonClass',
+              '@click': 'toggle()',
+              ':disabled': 'loading',
+            })
+          @else
+            @!link({
+              href: '/login',
+              text: 'Inscrever-se',
+              class:
+                'inline-flex items-center justify-center rounded-control bg-primary px-[20px] py-[10px] text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover',
+            })
           @end
         </div>
-
-        <p class="text-xs text-muted-foreground">
-          Entrou em
-          {{ channelUser.createdAt.toFormat('dd/MM/yyyy') }}
-        </p>
       </div>
-      @if(isOwner)
-        <div class="flex w-full flex-wrap gap-2 lg:ml-auto lg:w-auto">
-          @!link({
-            route: 'channels.edit',
-            text: 'Editar canal',
-            class:
-              'inline-flex items-center justify-center rounded-control border border-border bg-surface px-3 py-2 text-sm text-foreground transition-colors hover:bg-border',
-          })
-        </div>
-      @end
+
+      @let(channelStats = [
+        { key: 'subscribers', label: 'Inscritos', value: stats.subscribers.toLocaleString('pt-BR') },
+        { key: 'videos', label: 'Vídeos', value: stats.videos.toLocaleString('pt-BR') },
+        { key: 'courses', label: 'Cursos', value: stats.courses.toLocaleString('pt-BR') },
+        { key: 'views', label: 'Visualizações', value: stats.views.toLocaleString('pt-BR') },
+      ])
+
+      <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        @each(stat in channelStats)
+          <div class="flex flex-col gap-1 rounded-card border border-border bg-card p-4">
+            <dt class="text-xs text-muted-foreground">{{ stat.label }}</dt>
+
+            @if(stat.key === 'subscribers')
+              <dd class="text-2xl font-semibold" x-text="count.toLocaleString('pt-BR')">
+                {{ stat.value }}
+              </dd>
+            @else
+              <dd class="text-2xl font-semibold">{{ stat.value }}</dd>
+            @end
+          </div>
+        @end
+      </dl>
     </div>
-    @let(channelStats = [
-      { label: 'Inscritos', value: stats.subscribers.toLocaleString('pt-BR') },
-      { label: 'Vídeos', value: stats.videos.toLocaleString('pt-BR') },
-      { label: 'Cursos', value: stats.courses.toLocaleString('pt-BR') },
-      { label: 'Visualizações', value: stats.views.toLocaleString('pt-BR') },
-    ])
 
-    <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      @each(stat in channelStats)
-        <div class="flex flex-col gap-1 rounded-card border border-border bg-card p-4">
-          <dt class="text-xs text-muted-foreground">{{ stat.label }}</dt>
-
-          <dd class="text-2xl font-semibold">{{ stat.value }}</dd>
-        </div>
-      @end
-    </dl>
     @let(channelTabs = [
       { value: 'videos', label: 'Vídeos' },
       { value: 'cursos', label: 'Cursos' },
-      { value: 'rascunhos', label: 'Rascunhos' },
-      { value: 'videos_salvos', label: 'Videos Salvos' },
+      { value: 'rascunhos', label: 'Rascunhos', ownerOnly: true },
+      { value: 'videos_salvos', label: 'Vídeos salvos', ownerOnly: true },
       { value: 'sobre', label: 'Sobre' },
     ])
 
@@ -79,7 +115,7 @@
       class="flex gap-6 overflow-x-auto border-b border-border"
     >
       @each(tab in channelTabs)
-        @if(tab.value !== 'rascunhos' || isOwner)
+        @if(!tab.ownerOnly || isOwner)
           @!button({
             type: 'button',
             text: tab.label,
@@ -95,7 +131,7 @@
 
     <div x-show="abaAtiva === 'videos'" class="flex flex-col gap-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-semibold">Seus Vídeos</h2>
+        <h2 class="text-lg font-semibold">{{ isOwner ? 'Seus vídeos' : 'Vídeos' }}</h2>
         @if(isOwner)
           @!link({
             route: 'videos.create',
@@ -115,21 +151,46 @@
               thumbnailUrl: video.thumbnailUrl,
               channelId: video.channelId,
               channel: video.channel,
+              channelUrl: video.channelUrl,
               views: video.views,
               duration: '12:34',
               postedAt: video.postedAt,
             })
           </a>
         @else
-          <p class="text-sm text-muted-foreground">Os vídeos do canal aparecerão aqui.</p>
+          <p class="text-sm text-muted-foreground">
+            {{ isOwner ? 'Os vídeos do canal aparecerão aqui.' : 'Este canal ainda não publicou vídeos.' }}
+          </p>
         @end
       </div>
     </div>
 
-    <div x-show="abaAtiva === 'cursos'" style="display: none">
-      <h2 class="mb-3 text-lg font-semibold">Seus Cursos</h2>
-      <p class="text-sm text-muted-foreground">A seção de cursos estará disponível em breve.</p>
+    <div x-show="abaAtiva === 'cursos'" class="flex flex-col gap-4" style="display: none">
+      <h2 class="text-lg font-semibold">{{ isOwner ? 'Seus cursos' : 'Cursos' }}</h2>
+
+      <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(320px,1fr))]" x-data>
+        @each(video in courses)
+          <a href="{{ route('videos.show', { id: video.id }) }}">
+            @!video.card({
+              id: video.id,
+              title: video.title,
+              thumbnailUrl: video.thumbnailUrl,
+              channelId: video.channelId,
+              channel: video.channel,
+              channelUrl: video.channelUrl,
+              views: video.views,
+              duration: '12:34',
+              postedAt: video.postedAt,
+            })
+          </a>
+        @else
+          <p class="text-sm text-muted-foreground">
+            {{ isOwner ? 'Os cursos do canal aparecerão aqui.' : 'Este canal ainda não publicou cursos.' }}
+          </p>
+        @end
+      </div>
     </div>
+
     @if(isOwner)
       <div x-show="abaAtiva === 'rascunhos'" style="display: none">
         <h2 class="mb-3 text-lg font-semibold">Rascunhos</h2>
@@ -162,6 +223,7 @@
         </div>
       @end
     </div>
+
     @if(isOwner)
       <div x-show="abaAtiva === 'videos_salvos'" style="display: none">
         <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(320px,1fr))]" x-data>
@@ -173,11 +235,14 @@
                 thumbnailUrl: video.thumbnailUrl,
                 channelId: video.channelId,
                 channel: video.channel,
+                channelUrl: video.channelUrl,
                 views: video.views,
                 duration: '12:34',
                 postedAt: video.postedAt,
               })
             </a>
+          @else
+            <p class="text-sm text-muted-foreground">Você ainda não salvou nenhum vídeo.</p>
           @end
         </div>
       </div>

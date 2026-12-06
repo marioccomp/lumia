@@ -34,20 +34,37 @@
       </li>
       <li>
         @!ui.navLink({
-          href: '/cursos',
-          text: 'Cursos',
+          href: '/exercicios',
+          text: 'Exercícios',
+        })
+      </li>
+      <li>
+        @!ui.navLink({
+          href: '/datasets',
+          text: 'Datasets',
         })
       </li>
     </ul>
     @form({
-      class: 'relative flex-1 min-w-0 max-w-1x ',
+      method: 'GET',
+      action: route('search'),
+      role: 'search',
+      class: 'group relative flex-1 min-w-0 max-w-1x',
     })
       @!ui.input({
         type: 'search',
-        name: 'search',
-        placeholder: 'Buscar',
+        name: 'q',
+        value: request.input('q') || '',
+        placeholder: 'Buscar vídeos, exercícios e datasets',
         icon: 'icon-[lucide--search]',
+        maxlength: 100,
+        'aria-label': 'Buscar',
       })
+      @if(isChristmasSeason())
+        <span class="pointer-events-none absolute -left-2.5 -top-3.5 z-10 -rotate-[22deg]">
+          @!xmas.hat({ class: 'xmas-hat block w-7 drop-shadow-sm' })
+        </span>
+      @end
     @end
 
     <nav class="flex items-center gap-5 shrink-0 ml-auto">
@@ -87,16 +104,41 @@
               Criar Vídeo
             </a>
 
-            <button
-              type="button"
+            <a
+              href="/exercicios/novo"
               class="flex items-center gap-2 w-full text-left px-3 py-2 text-sm rounded-control hover:bg-surface transition-colors"
             >
               <span
-                class="icon-[lucide--radio] size-4 shrink-0"
+                class="icon-[lucide--notebook-pen] size-4 shrink-0"
                 aria-hidden="true"
               ></span>
-              Iniciar Live
-            </button>
+              Criar Exercício
+            </a>
+
+            <a
+              href="/datasets/new"
+              class="flex items-center gap-2 w-full text-left px-3 py-2 text-sm rounded-control hover:bg-surface transition-colors"
+            >
+              <span
+                class="icon-[lucide--database] size-4 shrink-0"
+                aria-hidden="true"
+              ></span>
+              Enviar Dataset
+            </a>
+
+            <span class="block cursor-not-allowed" title="Em web 2?">
+              <button
+                type="button"
+                disabled
+                class="pointer-events-none flex items-center gap-2 w-full text-left px-3 py-2 text-sm rounded-control text-muted-foreground opacity-60"
+              >
+                <span
+                  class="icon-[lucide--radio] size-4 shrink-0"
+                  aria-hidden="true"
+                ></span>
+                Iniciar Live
+              </button>
+            </span>
           @end
 
         @ui.dropdown({
@@ -140,7 +182,13 @@
           @end
 
         @form({ route: 'session.destroy', method: 'POST' })
-          @!button({ text: 'Logout' })
+          <button
+            type="submit"
+            class="flex cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+          >
+            <span class="icon-[lucide--log-out] size-4 shrink-0" aria-hidden="true"></span>
+            Logout
+          </button>
         @end
       @else
         @!link({

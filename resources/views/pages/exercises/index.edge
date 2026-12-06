@@ -1,0 +1,93 @@
+@layout()
+  <section class="flex flex-col gap-6">
+    <header class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-semibold">Exercícios</h1>
+        <p class="text-sm text-muted-foreground">
+          Pratique SQL em datasets reais. Nos exercícios com gabarito, a correção compara o
+          resultado da sua consulta, então qualquer solução equivalente é aceita.
+        </p>
+      </div>
+
+      @if(auth.user)
+        @link({
+          route: 'exercises.create',
+          class:
+            'inline-flex items-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover',
+        })
+          <span class="icon-[lucide--plus] size-4" aria-hidden="true"></span>
+          Criar exercício
+        @end
+      @end
+    </header>
+
+    @if(auth.user)
+      <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="flex flex-col gap-1 rounded-card border border-border bg-card p-4">
+          <dt class="text-xs text-muted-foreground">Exercícios disponíveis</dt>
+          <dd class="text-2xl font-semibold">{{ stats.total.toLocaleString('pt-BR') }}</dd>
+        </div>
+        <div class="flex flex-col gap-1 rounded-card border border-border bg-card p-4">
+          <dt class="text-xs text-muted-foreground">Resolvidos por você</dt>
+          <dd class="text-2xl font-semibold">{{ stats.solved.toLocaleString('pt-BR') }}</dd>
+        </div>
+      </dl>
+    @end
+
+    @let(chipBase = 'shrink-0 rounded-full border px-3 py-1 text-sm transition-colors')
+    @let(chipOn = 'border-primary bg-primary/10 text-primary-text')
+    @let(chipOff = 'border-border bg-surface text-muted-foreground hover:text-foreground')
+
+    <div class="flex flex-col gap-3 border-b border-border pb-4">
+      <div class="flex flex-wrap items-center gap-2" aria-label="Filtrar por dificuldade">
+        <span class="w-20 text-xs text-muted-foreground">Dificuldade</span>
+        <a
+          href="{{ route('exercises.index', {}, { qs: { tipo: filters.kind } }) }}"
+          class="{{ chipBase }} {{ !filters.difficulty ? chipOn : chipOff }}"
+        >Todas</a>
+        @each((label, value) in difficulties)
+          <a
+            href="{{ route('exercises.index', {}, { qs: { dificuldade: value, tipo: filters.kind } }) }}"
+            class="{{ chipBase }} {{ filters.difficulty === value ? chipOn : chipOff }}"
+          >{{ label }}</a>
+        @end
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2" aria-label="Filtrar por tipo">
+        <span class="w-20 text-xs text-muted-foreground">Tipo</span>
+        <a
+          href="{{ route('exercises.index', {}, { qs: { dificuldade: filters.difficulty } }) }}"
+          class="{{ chipBase }} {{ !filters.kind ? chipOn : chipOff }}"
+        >Todos</a>
+        @each((label, value) in kinds)
+          <a
+            href="{{ route('exercises.index', {}, { qs: { dificuldade: filters.difficulty, tipo: value } }) }}"
+            class="{{ chipBase }} {{ filters.kind === value ? chipOn : chipOff }}"
+          >{{ label }}</a>
+        @end
+      </div>
+    </div>
+
+    <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
+      @each(exercise in exercises)
+        @!exercise.card({ item: exercise })
+      @else
+        <div
+          class="col-span-full flex flex-col items-center gap-2 rounded-card border border-dashed border-border p-10 text-center"
+        >
+          <span class="icon-[lucide--notebook-pen] size-8 text-muted-foreground" aria-hidden="true"></span>
+          <p class="font-medium">Nenhum exercício encontrado</p>
+          <p class="text-sm text-muted-foreground">
+            @if(filters.difficulty || filters.kind)
+              Tente remover os filtros.
+            @elseif(auth.user)
+              Que tal criar o primeiro?
+            @else
+              Entre para criar exercícios.
+            @end
+          </p>
+        </div>
+      @end
+    </div>
+  </section>
+@end

@@ -1,0 +1,11 @@
+@let(colors = ['#e5484d', '#f5b83d', '#30a46c', '#3e8bf5'])
+<div class="xmas-lights {{ $props.class || '' }}" aria-hidden="true">
+  <svg class="xmas-wire" viewBox="0 0 100 10" preserveAspectRatio="none">
+    <path d="M0 2 Q 5 7 10 2 T 20 2 T 30 2 T 40 2 T 50 2 T 60 2 T 70 2 T 80 2 T 90 2 T 100 2" />
+  </svg>
+  <ul>
+    @each(i in Array.from({ length: $props.count || 20 }, (_, n) => n))
+      <li style="--bulb: {{ colors[i % colors.length] }}; --delay: {{ (i % 5) * 0.35 }}s"></li>
+    @end
+  </ul>
+</div>

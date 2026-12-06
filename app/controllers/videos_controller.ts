@@ -12,6 +12,9 @@ import listVideos from '#services/videos/list_videos'
 import Like from '#models/like'
 import SavedVideo from '#models/saved_video'
 import UserSubscribe from '#models/user_subscribe'
+import toVideoCard from '#services/videos/to_video_card'
+import { VIDEO_LIST_CACHE_KEYS, invalidateVideoListings } from '#services/videos/cache'
+
 export default class VideosController {
   async create({ view }: HttpContext) {
     return view.render('pages/videos/create/index')
@@ -19,24 +22,23 @@ export default class VideosController {
 
   async list({ view }: HttpContext) {
     const videos = await cache.getOrSet({
-      key: 'videos:list',
+      key: VIDEO_LIST_CACHE_KEYS.list,
       ttl: '5m',
       factory: async () => {
         const rows = await listVideos({
           filters: { status: 'ready', visibility: 'public', course: false },
           withViews: true,
         })
-        return rows.map((v) => ({
-          id: v.id,
-          title: v.title,
-          views: Number(v.$extras.views_count),
-          thumbnailUrl: v.thumbnailKey ? storage.url(v.thumbnailKey) : null,
-          url: storage.url(v.storageKey),
-        }))
+        return rows.map((v) => toVideoCard(v, { relativeDate: false }))
       },
     })
-    logger.info(videos, 'videos encontrados com a query')
-    return view.render('pages/home', { videos })
+
+    return view.render('pages/videos/index', {
+      videos: videos.map((v) => ({
+        ...v,
+        postedAt: v.postedAt ? DateTime.fromISO(v.postedAt).toRelative() : '',
+      })),
+    })
   }
 
   async store({ request, auth, response, session }: HttpContext) {
@@ -126,7 +128,7 @@ export default class VideosController {
       videoSaved = true
 
       if (data.visibility === 'public') {
-        cache.delete({ key: 'home:videos' })
+        await invalidateVideoListings()
       }
 
       session.flash('success', 'Video criado com sucesso')
@@ -144,7 +146,6 @@ export default class VideosController {
   }
 
   async update({ params, request, response, auth }: HttpContext) {
-    console.log('entrou aq')
     const video = await Video.query()
       .where('id', params.id)
       .where('userId', auth.getUserOrFail().id)
@@ -155,6 +156,8 @@ export default class VideosController {
     video.merge(payload)
 
     await video.save()
+
+    await invalidateVideoListings()
 
     return response.created({
       id: video.id,
@@ -230,45 +233,65 @@ export default class VideosController {
         .related('comments')
         .query()
         .preload('user')
+        .withCount('likes')
         .orderBy('created_at', 'desc')
         .limit(20)
 
+      const commentLikes = user
+        ? await Like.query()
+            .where('userId', user.id)
+            .whereIn(
+              'commentId',
+              comments.map((c) => c.id)
+            )
+            .select('commentId')
+        : []
+      const likedCommentIds = commentLikes.map((l) => l.commentId)
+
       const [{ $extras }] = await View.query().where('video_id', id).count('* as total')
-      const likes = await Like.query().where('video_id', id).count('* as total')
+      const likes = await Like.ofVideo(video.id).count('* as total')
       const viewsCount = Number($extras.total)
       const likesCount = Number(likes[0].$extras.total)
-      let hasLiked = false
-      let hasSaved = false
-      let hasSubscribed = false
-      if (user) {
-        const like = await Like.query()
-          .where('video_id', video.id)
-          .where('user_id', user.id)
-          .first()
-        like ? (hasLiked = true) : ''
 
-        const saved = await SavedVideo.query()
-          .where('video_id', video.id)
-          .where('user_id', user.id)
-          .first()
-        saved ? (hasSaved = true) : ''
+      const [like, saved, subscribed, subscribers] = await Promise.all([
+        user ? Like.ofVideo(video.id).where('userId', user.id).first() : null,
+        user
+          ? SavedVideo.query().where('videoId', video.id).where('userId', user.id).first()
+          : null,
+        user
+          ? UserSubscribe.query()
+              .where('subscriberId', user.id)
+              .where('channelId', video.user.id)
+              .first()
+          : null,
+        UserSubscribe.query().where('channelId', video.user.id).count('* as total'),
+      ])
 
-        const subscribed = await UserSubscribe.query()
-          .where('subscriber_id', user.id)
-          .where('channel_id', video.user.id)
-          .first()
-        subscribed ? (hasSubscribed = true) : ''
-      }
+      const hasLiked = !!like
+      const hasSaved = !!saved
+      const hasSubscribed = !!subscribed
 
-      const subscribers = await UserSubscribe.query()
-        .where('channel_id', video.user.id)
-        .count('* as total')
       const subscribersCount = Number(subscribers[0].$extras.total)
 
+      const related = await listVideos({
+        filters: { status: 'ready', visibility: 'public', excludeId: video.id },
+        withViews: true,
+        preferChannelId: video.userId ?? undefined,
+        limit: 12,
+      })
+
       return view.render('pages/videos/show', {
+        relatedVideos: related.map((v) => toVideoCard(v, { relativeDate: true })),
         video,
         videoUrl: storage.url(video.storageKey),
-        comments,
+        comments: comments.map((c) => ({
+          id: c.id,
+          text: c.text,
+          createdAt: c.createdAt,
+          user: c.user,
+          likesCount: Number(c.$extras.likes_count ?? 0),
+          liked: likedCommentIds.includes(c.id),
+        })),
         viewsCount,
         hasLiked,
         likesCount,
@@ -293,10 +316,15 @@ export default class VideosController {
       })
     }
 
-    await storage.delete(video.storageKey)
     await video.delete()
+
+    await Promise.allSettled([
+      storage.delete(video.storageKey),
+      video.thumbnailKey ? storage.delete(video.thumbnailKey) : Promise.resolve(),
+    ])
+
     if (video.visibility === 'public') {
-      await cache.delete({ key: 'home:videos' })
+      await invalidateVideoListings()
     }
     return response.noContent()
   }

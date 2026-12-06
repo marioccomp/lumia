@@ -78,9 +78,59 @@ export class DatasetSchema extends BaseModel {
   declare visibility: string
 }
 
+export class ExerciseAttemptSchema extends BaseModel {
+  static $columns = ['correct', 'createdAt', 'exerciseId', 'id', 'query', 'updatedAt', 'userId'] as const
+  $columns = ExerciseAttemptSchema.$columns
+  @column()
+  declare correct: boolean
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare exerciseId: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare query: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+}
+
+export class ExerciseSchema extends BaseModel {
+  static $columns = ['createdAt', 'datasetId', 'difficulty', 'expectedResult', 'id', 'kind', 'orderMatters', 'solutionSql', 'statement', 'title', 'updatedAt', 'userId'] as const
+  $columns = ExerciseSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column()
+  declare datasetId: number
+  @column()
+  declare difficulty: string
+  @column()
+  declare expectedResult: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column()
+  declare orderMatters: boolean
+  @column()
+  declare solutionSql: string | null
+  @column()
+  declare statement: string
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: number
+}
+
 export class LikeSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'userId', 'videoId'] as const
+  static $columns = ['commentId', 'createdAt', 'id', 'userId', 'videoId'] as const
   $columns = LikeSchema.$columns
+  @column()
+  declare commentId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column({ isPrimary: true })

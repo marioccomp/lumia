@@ -1,37 +1,142 @@
 @layout()
-  <form method="POST" action="/datasets?_csrf={{ csrfToken }}" enctype="multipart/form-data">
-    @!ui.input({
-      label: 'Nome',
-      name: 'name',
-    })
-
-    @!ui.input({
-      label: 'Descrição',
-      name: 'description',
-      multiline: true,
-    })
-
-    @field.root({ name: 'visibility' })
-      @!field.label({ text: 'Visibilidade' })
-      @!select.control({
-        options: [
-          { value: 'public', name: 'Público' },
-          { value: 'private', name: 'Privado' },
-        ],
+  <section class="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <header class="flex flex-col gap-1">
+      @link({
+        route: fromExercise ? 'exercises.create' : 'datasets.list',
+        class: 'inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground',
       })
-      @!field.error()
-    @end
+        <span class="icon-[lucide--arrow-left] size-4" aria-hidden="true"></span>
+        {{ fromExercise ? 'Voltar ao exercício' : 'Datasets' }}
+      @end
+      <h1 class="text-2xl font-semibold">Enviar dataset</h1>
+      <p class="text-sm text-muted-foreground">
+        O arquivo é convertido para Parquet e fica disponível para consultas SQL e exercícios.
+        @if(fromExercise)
+          Depois do envio você volta ao formulário do exercício com ele selecionado.
+        @end
+      </p>
+    </header>
 
-    @!ui.input({
-      label: 'Arquivo (csv, json ou parquet)',
-      name: 'file',
-      type: 'file',
-      accept: '.csv,.json,.parquet',
-    })
+    <form
+      method="POST"
+      action="/datasets?_csrf={{ csrfToken }}"
+      enctype="multipart/form-data"
+      class="grid gap-6 md:grid-cols-[minmax(0,1fr)_280px]"
+      x-data="{ arquivo: null, enviando: false }"
+      @submit="enviando = true"
+    >
+      @if(fromExercise)
+        <input type="hidden" name="from" value="exercicio" />
+      @end
 
-    @!ui.button({
-      text: 'Enviar',
-      type: 'submit',
-    })
-  </form>
+      <div class="flex flex-col gap-5 rounded-card border border-border bg-card p-6">
+        @field.root({ name: 'file' })
+          <label
+            for="file"
+            class="flex cursor-pointer flex-col items-center gap-2 rounded-control border-2 border-dashed border-border bg-surface px-6 py-10 text-center transition-colors hover:border-primary/50"
+            :class="arquivo ? 'border-primary/50' : ''"
+          >
+            <span
+              class="size-8 text-primary-text"
+              :class="arquivo ? 'icon-[lucide--file-check]' : 'icon-[lucide--file-up]'"
+              aria-hidden="true"
+            ></span>
+            <span class="text-sm font-medium" x-text="arquivo ? arquivo.name : 'Clique para escolher o arquivo'"></span>
+            <span
+              class="text-xs text-muted-foreground"
+              x-text="arquivo ? `${(arquivo.size / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} MB` : 'CSV, JSON ou Parquet, até 10 MB'"
+            ></span>
+            <input
+              id="file"
+              type="file"
+              name="file"
+              accept=".csv,.json,.parquet"
+              class="sr-only"
+              required
+              @change="arquivo = $event.target.files[0] ?? null"
+            />
+          </label>
+          @!field.error({ class: 'text-sm text-live' })
+        @end
+
+        @!ui.input({
+          label: 'Nome',
+          name: 'name',
+          maxlength: 30,
+          placeholder: 'Ex.: Pedidos 2024',
+          footerText: 'De 3 a 30 caracteres.',
+        })
+
+        @!ui.input({
+          label: 'Descrição',
+          name: 'description',
+          multiline: true,
+          rows: 3,
+          maxlength: 150,
+          placeholder: 'De onde vêm os dados e o que cada linha representa.',
+        })
+
+        <fieldset class="flex flex-col gap-2">
+          <legend class="mb-1.5 text-sm text-muted-foreground">Visibilidade</legend>
+          <div class="grid gap-3 sm:grid-cols-2" x-data="{ visibilidade: '{{ old('visibility') || 'public' }}' }">
+            @each(option in [
+              { value: 'public', label: 'Público', icon: 'icon-[lucide--globe]', help: 'Qualquer pessoa pode consultar e criar exercícios' },
+              { value: 'private', label: 'Privado', icon: 'icon-[lucide--lock]', help: 'Só você vê. Exercícios nele também ficam privados' },
+            ])
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-control border p-4 transition-colors"
+                :class="visibilidade === '{{ option.value }}' ? 'border-primary bg-primary/5' : 'border-border hover:bg-surface'"
+              >
+                <input
+                  type="radio"
+                  name="visibility"
+                  value="{{ option.value }}"
+                  x-model="visibilidade"
+                  class="sr-only"
+                />
+                <span class="{{ option.icon }} mt-0.5 size-5 shrink-0 text-primary-text" aria-hidden="true"></span>
+                <span class="flex flex-col">
+                  <span class="text-sm font-medium">{{ option.label }}</span>
+                  <span class="text-xs text-muted-foreground">{{ option.help }}</span>
+                </span>
+              </label>
+            @end
+          </div>
+        </fieldset>
+      </div>
+
+      <aside class="flex flex-col gap-4">
+        <div class="flex flex-col gap-3 rounded-card border border-border bg-card p-5 text-sm">
+          <h2 class="font-semibold">Antes de enviar</h2>
+          <ul class="flex flex-col gap-2 text-xs text-muted-foreground">
+            <li class="flex gap-2">
+              <span class="icon-[lucide--file-type] mt-0.5 size-3.5 shrink-0" aria-hidden="true"></span>
+              Formatos aceitos: CSV, JSON ou Parquet.
+            </li>
+            <li class="flex gap-2">
+              <span class="icon-[lucide--hard-drive] mt-0.5 size-3.5 shrink-0" aria-hidden="true"></span>
+              Tamanho máximo: 10 MB.
+            </li>
+            <li class="flex gap-2">
+              <span class="icon-[lucide--table] mt-0.5 size-3.5 shrink-0" aria-hidden="true"></span>
+              CSV com cabeçalho na primeira linha. Os tipos das colunas são detectados automaticamente.
+            </li>
+            <li class="flex gap-2">
+              <span class="icon-[lucide--timer] mt-0.5 size-3.5 shrink-0" aria-hidden="true"></span>
+              Consultas devolvem até 1000 linhas e param após 5s.
+            </li>
+          </ul>
+        </div>
+
+        <button
+          type="submit"
+          class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-primary px-4 py-2.5 text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-wait disabled:opacity-70"
+          :disabled="enviando"
+        >
+          <span x-show="enviando" class="icon-[lucide--loader-circle] size-4 animate-spin" aria-hidden="true"></span>
+          <span x-text="enviando ? 'Enviando...' : 'Enviar dataset'">Enviar dataset</span>
+        </button>
+      </aside>
+    </form>
+  </section>
 @end

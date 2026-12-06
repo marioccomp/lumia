@@ -1,10 +1,11 @@
 @layout()
-  <div class="w-full max-w-[850px] flex flex-col gap-[20px]">
+  <div class="flex flex-col gap-8 xl:flex-row xl:items-start">
+  <div class="w-full min-w-0 flex flex-col gap-[20px] xl:flex-1">
     <media-player
       title="{{ video.title }}"
       src="{{ videoUrl }}"
       playsinline
-      class="w-full max-w-[850px] aspect-video"
+      class="w-full aspect-video overflow-hidden rounded-card"
     >
       <media-provider></media-provider>
       <media-video-layout></media-video-layout>
@@ -45,10 +46,11 @@
         @end
       </div>
 
-      <div class="flex border w-full max-w-[320px] items-center justify-center px-4 relative">
-        <p
+      <div class="inline-flex w-fit items-stretch divide-x divide-border overflow-hidden rounded-control border border-border">
+        <button
+          type="button"
           onclick="toggleLike()"
-          class="cursor-pointer text-foreground font-medium text-[13px] w-full max-w-[33%] py-3 flex items-center gap-1"
+          class="cursor-pointer text-foreground font-medium text-[13px] px-4 py-2.5 flex items-center gap-1.5 transition-colors hover:bg-surface"
         >
           <span
             class="{{
@@ -59,29 +61,29 @@
             id="like-icon"
           ></span>
           <span id="likes-count">{{ likesCount }}</span>
-        </p>
-        <span class="icon-[lucide--tally-1] absolute left-[28.75%]"></span>
+        </button>
 
-        <p
+        <button
+          type="button"
           x-data="saveButton({videoId: {{ video.id }}, saved: {{ hasSaved ? 'true' : 'false' }}})"
           @click="toggle()"
-          class="cursor-pointer  text-foreground font-medium text-[13px] w-full max-w-[33%] py-3 flex items-center gap-1"
+          class="cursor-pointer text-foreground font-medium text-[13px] px-4 py-2.5 flex items-center gap-1.5 transition-colors hover:bg-surface"
         >
           <span
             :class="saved ? 'icon-[tabler--bookmark-filled]' : 'icon-[tabler--bookmark]'"
           ></span>
           <span x-text="saved ? 'Salvo' : 'Salvar'"></span>
-        </p>
-        <span class="icon-[lucide--tally-1] absolute right-[35.75%]"></span>
+        </button>
 
-        <p
-          class="cursor-pointer  text-foreground font-medium text-[13px] w-full max-w-[33%] py-3 flex items-center gap-1"
+        <button
+          type="button"
+          class="cursor-pointer text-foreground font-medium text-[13px] px-4 py-2.5 flex items-center gap-1.5 transition-colors hover:bg-surface"
           x-data
           @click="$shareVideo({{ video.id }})"
         >
           <span class="icon-[lucide--share]"></span>
           Compartilhar
-        </p>
+        </button>
       </div>
     </div>
 
@@ -96,14 +98,13 @@
 
       <p class="text-foreground font-normal text-sm">{{ video.description }}</p>
     </div>
-    <div>
-      @form({
-        method: 'POST',
-        action: `/videos/${video.id}/comments`,
-        class: 'flex flex-col gap-2 w-full',
-      })
-        <h3 class="text-foreground font-semibold text-base">{{ comments.length }} comentários</h3>
-        <div class="flex flex-col gap-2">
+    <div x-data="comments({ videoId: {{ video.id }}, count: {{ comments.length }} })">
+      <h3 class="text-foreground font-semibold text-base mb-2">
+        <span x-text="count">{{ comments.length }}</span>
+        comentários
+      </h3>
+      @if(auth.user)
+        <form class="flex flex-col gap-2 w-full" @submit.prevent="submit()">
           <div class="flex gap-4 items-center">
             @!avatar({
               initials: auth.user?.initials,
@@ -117,17 +118,74 @@
               label: 'Comentário',
               multiline: true,
               rows: 1,
+              maxlength: 1000,
+              placeholder: 'Escreva um comentário...',
+              'x-model': 'text',
+              '@keydown.ctrl.enter.prevent': 'submit()',
+              ':disabled': 'sending',
             })
           </div>
-          @!ui.button({
-            text: 'Enviar',
-            type: 'submit',
-            class: 'self-end',
+          <div class="flex items-center justify-end gap-3">
+            <p x-show="error" x-text="error" class="mr-auto text-sm text-live"></p>
+            @!ui.button({
+              text: 'Enviar',
+              type: 'submit',
+              ':disabled': 'sending || !text.trim()',
+              'x-text': "sending ? 'Enviando...' : 'Enviar'",
+              class: 'disabled:opacity-60 disabled:cursor-not-allowed',
+            })
+          </div>
+        </form>
+      @else
+        <p class="text-sm text-muted-foreground">
+          @!link({
+            route: 'session.create',
+            text: 'Entre',
+            class: 'text-primary-text hover:underline',
           })
-        </div>
+          
+          para comentar.
+
+        </p>
       @end
 
       <div class="flex flex-col gap-4 mt-4">
+        <template x-for="comment in created" :key="comment.id">
+          <div class="flex gap-[12px] items-start">
+            <span
+              class="shrink-0 bg-primary rounded-2xl w-[30px] h-[30px] text-primary-foreground flex justify-center items-center font-[600] text-xs"
+              x-text="comment.user.initials"
+            ></span>
+            <div class="flex flex-col gap-[3px]">
+              <div class="flex gap-2 items-center">
+                <p
+                  class="text-semibold text-13px text-foreground"
+                  x-text="comment.user.fullName"
+                ></p>
+                <p class="text-[11.5px] text-muted-foreground font-normal">agora</p>
+              </div>
+              <p
+                class="text-foreground font-normal text-[13.5px] leading-[20px] whitespace-pre-line break-words"
+                x-text="comment.text"
+              ></p>
+              <div
+                class="flex gap-3"
+                x-data="commentLike({ videoId: {{ video.id }}, commentId: comment.id, liked: false, count: 0 })"
+              >
+                <button
+                  type="button"
+                  @click="toggle()"
+                  :aria-pressed="liked"
+                  :class="liked ? 'text-primary-text' : 'text-muted-foreground hover:text-foreground'"
+                  class="flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium transition-colors"
+                >
+                  <span class="icon-[lucide--thumbs-up] size-3.5" aria-hidden="true"></span>
+                  <span x-text="count"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
         @each(comment in comments)
           <div class="flex gap-[12px] items-start">
             @link({ href: comment.user.channelUrl ?? undefined, class: 'shrink-0' })
@@ -153,9 +211,27 @@
                 {{ comment.text }}
               </p>
               <div class="flex gap-3">
-                <p class="text-muted-foreground text-[11.5px] font-medium flex gap-2 items-center">
-                  <span class="cursor-pointer icon-[lucide--thumbs-up]"></span>24
-                </p>
+                @if(auth.user)
+                  <div
+                    x-data="commentLike({ videoId: {{ video.id }}, commentId: {{ comment.id }}, liked: {{ comment.liked }}, count: {{ comment.likesCount }} })"
+                  >
+                    <button
+                      type="button"
+                      @click="toggle()"
+                      :aria-pressed="liked"
+                      :class="liked ? 'text-primary-text' : 'text-muted-foreground hover:text-foreground'"
+                      class="flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium transition-colors"
+                    >
+                      <span class="icon-[lucide--thumbs-up] size-3.5" aria-hidden="true"></span>
+                      <span x-text="count">{{ comment.likesCount }}</span>
+                    </button>
+                  </div>
+                @else
+                  <p class="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
+                    <span class="icon-[lucide--thumbs-up] size-3.5" aria-hidden="true"></span>
+                    {{ comment.likesCount }}
+                  </p>
+                @end
                 <p class="text-muted-foreground text-[11.5px] font-medium cursor-pointer">
                   Responder
                 </p>
@@ -163,10 +239,13 @@
             </div>
           </div>
         @else
-          <p>Nenhum comentário ainda</p>
+          <p x-show="count === 0" class="text-sm text-muted-foreground">Nenhum comentário ainda</p>
         @end
       </div>
     </div>
+  </div>
+
+  @!video.upNext({ videos: relatedVideos })
   </div>
   <script>
 
@@ -186,61 +265,63 @@
 
 
 
-                                                                          let subscribed = {{hasSubscribed ? 'true' : 'false'}}
 
-                                                                          let liked = {{hasLiked ? 'true' : 'false'}}
-                                                                          let saved = {{hasSaved ? 'true' : 'false'}}
-                                                                          async function toggleLike() {
-                                                                            const response = await fetch(`/videos/{{video.id}}/like`, {
-                                                                              method: liked ? 'DELETE' : 'POST',
-                                                                              headers: { 'X-CSRF-TOKEN': '{{csrfToken}}' },
-                                                                            });
+                                                                              let subscribed = {{hasSubscribed ? 'true' : 'false'}}
 
-                                                                            if(!response.ok) return
+                                                                              let liked = {{hasLiked ? 'true' : 'false'}}
+                                                                              let saved = {{hasSaved ? 'true' : 'false'}}
+                                                                              async function toggleLike() {
+                                                                                const response = await fetch(`/videos/{{video.id}}/like`, {
+                                                                                  method: liked ? 'DELETE' : 'POST',
+                                                                                  headers: { 'X-CSRF-TOKEN': '{{csrfToken}}' },
+                                                                                });
 
-                                                                            liked = !liked;
-                                                                            const count = document.getElementById('likes-count');
-                                                                            const icon = document.getElementById('like-icon')
-                                                                            icon.classList.toggle('icon-[tabler--thumb-up-filled]', liked)
-                                                                            icon.classList.toggle('icon-[tabler--thumb-up]', !liked)
+                                                                                if(!response.ok) return
 
-                                                                            count.textContent = Number(count.textContent) + (liked ? 1 : -1);
-                                                                          }
+                                                                                liked = !liked;
+                                                                                const count = document.getElementById('likes-count');
+                                                                                const icon = document.getElementById('like-icon')
+                                                                                icon.classList.toggle('icon-[tabler--thumb-up-filled]', liked)
+                                                                                icon.classList.toggle('icon-[tabler--thumb-up]', !liked)
 
-                                                                        async function toggleSave() {
-                                                                            const response = await fetch(`/videos/{{video.id}}/save`, {
-                                                                              method: saved ? 'DELETE' : 'POST',
-                                                                              headers: { 'X-CSRF-TOKEN': '{{csrfToken}}' },
-                                                                            });
+                                                                                count.textContent = Number(count.textContent) + (liked ? 1 : -1);
+                                                                              }
 
-                                                                            if(!response.ok) return
+                                                                            async function toggleSave() {
+                                                                                const response = await fetch(`/videos/{{video.id}}/save`, {
+                                                                                  method: saved ? 'DELETE' : 'POST',
+                                                                                  headers: { 'X-CSRF-TOKEN': '{{csrfToken}}' },
+                                                                                });
 
-                                                                            saved = !saved;
-                                                                            Alpine.store('notify').show('Video salvo', 'Sua lista foi atualizada')
+                                                                                if(!response.ok) return
 
-                                                                          }
+                                                                                saved = !saved;
+                                                                                Alpine.store('notify').show('Video salvo', 'Sua lista foi atualizada')
 
-                                                                          const PRIMARY = ['bg-primary', 'text-primary-foreground', 'hover:bg-primary-hover']
-                                                                      const SECONDARY = ['bg-surface', 'text-foreground', 'border', 'border-border', 'hover:bg-border']
-                                                                          async function toggleSubscribe() {
-                                                                            const response = await fetch(`/{{video.user.id}}/subscribe`, {
-                                                                              method: subscribed ? 'DELETE' : 'POST',
-                                                                              headers: { 'X-CSRF-TOKEN': '{{csrfToken}}' },
-                                                                            });
+                                                                              }
 
-                                                                            if(!response.ok) return
-                                                                            subscribed = !subscribed;
+                                                                              const PRIMARY = ['bg-primary', 'text-primary-foreground', 'hover:bg-primary-hover']
+                                                                          const SECONDARY = ['bg-surface', 'text-foreground', 'border', 'border-border', 'hover:bg-border']
+                                                                              async function toggleSubscribe() {
+                                                                                const response = await fetch(`/{{video.user.id}}/subscribe`, {
+                                                                                  method: subscribed ? 'DELETE' : 'POST',
+                                                                                  headers: { 'X-CSRF-TOKEN': '{{csrfToken}}' },
+                                                                                });
 
-                                                                            const button = document.getElementById('subscribe-btn')
+                                                                                if(!response.ok) return
+                                                                                subscribed = !subscribed;
 
-                                                                              button.classList.remove(...(subscribed ? PRIMARY : SECONDARY))
-                                                                      button.classList.add(...(subscribed ? SECONDARY : PRIMARY))
-                                                                      button.textContent = subscribed ? 'Inscrito' : 'Inscrever-se'
+                                                                                const button = document.getElementById('subscribe-btn')
 
-                                                                            const count = document.getElementById('subscribers-count');
+                                                                                  button.classList.remove(...(subscribed ? PRIMARY : SECONDARY))
+                                                                          button.classList.add(...(subscribed ? SECONDARY : PRIMARY))
+                                                                          button.textContent = subscribed ? 'Inscrito' : 'Inscrever-se'
 
-                                                                            count.textContent = Number(count.textContent) + (subscribed ? 1 : -1);
-                                                                          }
+                                                                                const count = document.getElementById('subscribers-count');
+
+                                                                                count.textContent = Number(count.textContent) + (subscribed ? 1 : -1);
+                                                                              }
+
 
 
 

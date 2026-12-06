@@ -7,6 +7,7 @@ export const controllers = {
   Channel: () => import('#controllers/channel_controller'),
   Comments: () => import('#controllers/comments_controller'),
   Datasets: () => import('#controllers/datasets_controller'),
+  Exercises: () => import('#controllers/exercises_controller'),
   HealthChecks: () => import('#controllers/health_checks_controller'),
   Home: () => import('#controllers/home_controller'),
   Likes: () => import('#controllers/likes_controller'),
@@ -15,4 +16,5 @@ export const controllers = {
   Session: () => import('#controllers/session_controller'),
   UserSubscribes: () => import('#controllers/user_subscribes_controller'),
   Videos: () => import('#controllers/videos_controller'),
+  Search: () => import('#controllers/search_controller'),
 }

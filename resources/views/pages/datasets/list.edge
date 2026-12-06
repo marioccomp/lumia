@@ -1,11 +1,86 @@
 @layout()
-  <h1>Datasets</h1>
+  <section class="flex flex-col gap-6">
+    <header class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-semibold">Datasets</h1>
+        <p class="text-sm text-muted-foreground">
+          Conjuntos de dados para explorar com SQL direto no navegador e usar nos exercícios.
+        </p>
+      </div>
 
-  <ul>
-    @each(dataset in datasets)
-      <a href="{{ urlFor('dataset.show', { id: dataset.id }) }}">
-        <li>{{ dataset.name }} - {{ dataset.rowCount }} linhas</li>
-      </a>
-    @end
-  </ul>
+      @if(auth.user)
+        @link({
+          route: 'datasets.create',
+          class:
+            'inline-flex items-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover',
+        })
+          <span class="icon-[lucide--upload] size-4" aria-hidden="true"></span>
+          Enviar dataset
+        @end
+      @end
+    </header>
+
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-border">
+      <div class="flex gap-6" role="group" aria-label="Filtrar datasets">
+        @let(tabs = auth.user
+          ? [{ label: 'Todos', mine: false }, { label: 'Meus datasets', mine: true }]
+          : [{ label: 'Todos', mine: false }])
+        @each(tab in tabs)
+          <a
+            href="{{ route('datasets.list', {}, { qs: { aba: tab.mine ? 'meus' : undefined, q: search || undefined } }) }}"
+            class="shrink-0 border-b-2 px-1 pb-3 text-sm font-medium transition-colors hover:text-foreground {{ onlyMine === tab.mine ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground' }}"
+          >{{ tab.label }}</a>
+        @end
+      </div>
+
+      <form method="GET" action="{{ route('datasets.list') }}" class="mb-2 w-full sm:w-72">
+        @if(onlyMine)
+          <input type="hidden" name="aba" value="meus" />
+        @end
+        <div class="relative">
+          <span
+            class="icon-[lucide--search] pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          ></span>
+          <input
+            type="search"
+            name="q"
+            value="{{ search }}"
+            placeholder="Buscar por nome ou descrição"
+            class="w-full rounded-control border bg-surface py-2 pl-9 pr-3 text-sm"
+          />
+        </div>
+      </form>
+    </div>
+
+    <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
+      @each(dataset in datasets)
+        @!dataset.card({ item: dataset })
+      @else
+        <div
+          class="col-span-full flex flex-col items-center gap-2 rounded-card border border-dashed border-border p-10 text-center"
+        >
+          <span class="icon-[lucide--database] size-8 text-muted-foreground" aria-hidden="true"></span>
+          <p class="font-medium">Nenhum dataset encontrado</p>
+          <p class="text-sm text-muted-foreground">
+            @if(search)
+              Nada encontrado para "{{ search }}".
+            @elseif(onlyMine)
+              Você ainda não enviou nenhum dataset.
+            @else
+              Ainda não há datasets públicos.
+            @end
+          </p>
+          @if(auth.user && !search)
+            @!link({
+              route: 'datasets.create',
+              text: 'Enviar dataset',
+              class:
+                'mt-2 rounded-control bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover',
+            })
+          @end
+        </div>
+      @end
+    </div>
+  </section>
 @end

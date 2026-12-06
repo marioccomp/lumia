@@ -1,38 +1,58 @@
-{{--
-  E-mail de boas-vindas. Toda a estrutura mora em components/emails —
-  aqui fica só o conteúdo.
-
-  Variáveis aceitas: user, confirmUrl, siteUrl
---}}
-
-@let(name = user ? user.fullName : 'Visitante')
-@let(url = confirmUrl ?? 'http://localhost:3333/confirmar/a1b2c3d4')
+@let(firstName = user && user.fullName ? user.fullName.trim().split(' ')[0] : '')
 @let(site = siteUrl ?? 'http://localhost:3333/')
+@let(font = "font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;")
+@let(steps = [
+  { label: 'Assistir aos vídeos', text: 'Aulas curtas, do SELECT básico até JOINs e janelas.', path: 'videos' },
+  { label: 'Resolver um exercício', text: 'Você escreve a query e o Lumia confere o resultado na hora.', path: 'exercicios' },
+  { label: 'Explorar os datasets', text: 'Tabelas de verdade pra consultar direto no navegador.', path: 'datasets' },
+])
 
 @emails.body({
-  subject: 'Boas-vindas ao Lumio',
-  preheader: 'Sua conta foi criada. Confirme seu e-mail para começar.',
+  subject: 'Que bom ter você no Lumia',
+  preheader: 'Sua conta está pronta. Dá uma olhada por onde começar.',
   site,
 })
-  @!emails.headerCard({
-    title: `Boas-vindas, ${name}!`,
-    subtitle: 'Sua conta foi criada. Confirme seu e-mail para começar a acompanhar cursos e salvar seu progresso de onde parar.',
-  })
-
-  @!emails.button({
-    url,
-    text: 'Confirmar meu e-mail',
-  })
-
-  @!emails.list({
-    items: [
-      'Assista a vídeos avulsos e cursos completos, no seu ritmo',
-      'Seu progresso fica salvo aula por aula, em qualquer dispositivo',
-      'Crie seu canal e publique seus próprios vídeos e cursos',
-    ],
-  })
-
-  @!emails.divider()
-
-  @!emails.fallbackLink({ url })
+  <tr>
+    <td class="h1" style="{{ font }} font-size: 24px; line-height: 32px; font-weight: 600; color: #111c21; padding-bottom: 12px;">
+      Oi{{ firstName ? `, ${firstName}` : '' }}! 👋
+    </td>
+  </tr>
+  <tr>
+    <td style="{{ font }} font-size: 15px; line-height: 24px; color: #33454c; padding-bottom: 28px;">
+      Sua conta no Lumia está pronta. A gente fez esse espaço pra quem quer aprender SQL praticando de verdade, sem pressa e no seu ritmo.
+    </td>
+  </tr>
+  <tr>
+    <td style="{{ font }} font-size: 13px; line-height: 20px; font-weight: 600; color: #556b72; padding-bottom: 12px;">
+      Por onde começar
+    </td>
+  </tr>
+  <tr>
+    <td style="padding-bottom: 28px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        @each((step, index) in steps)
+          <tr>
+            <td style="padding: 14px 16px; background-color: #f5f9fa; border-radius: 8px;">
+              <a href="{{ site }}{{ step.path }}" style="{{ font }} font-size: 15px; line-height: 22px; font-weight: 600; color: #0e7490; text-decoration: none;">
+                {{ step.label }} &rarr;
+              </a>
+              <div style="{{ font }} font-size: 13px; line-height: 20px; color: #556b72; padding-top: 2px;">
+                {{ step.text }}
+              </div>
+            </td>
+          </tr>
+          @if(index < steps.length - 1)
+            <tr><td style="height: 8px; line-height: 8px; font-size: 0;">&nbsp;</td></tr>
+          @end
+        @end
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td style="{{ font }} font-size: 15px; line-height: 24px; color: #33454c;">
+      Qualquer dúvida, é só responder este e-mail.<br />
+      Bons estudos!<br />
+      <span style="color: #111c21; font-weight: 600;">Equipe Lumia</span>
+    </td>
+  </tr>
 @end

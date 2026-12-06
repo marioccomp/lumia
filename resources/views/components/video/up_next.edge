@@ -1,0 +1,60 @@
+<aside class="flex w-full flex-col gap-3 xl:w-[400px] xl:shrink-0" aria-label="Próximos vídeos">
+  <div class="flex flex-col gap-2">
+    <div class="flex items-center gap-2">
+      <h2 class="text-base font-semibold">A seguir</h2>
+      @if(isChristmasSeason())
+        @!xmas.holly({ class: 'w-7' })
+      @end
+    </div>
+    @if(isChristmasSeason())
+      <div class="xmas-candy w-16"></div>
+    @end
+  </div>
+
+  @if(videos.length)
+    <ul class="flex flex-col">
+      @each(video in videos)
+        <li>
+          <a
+            href="{{ route('videos.show', { id: video.id }) }}"
+            class="group -mx-2 flex gap-3 rounded-control p-2 transition-colors hover:bg-surface"
+          >
+            <div class="aspect-video w-[168px] shrink-0 overflow-hidden rounded-media bg-surface">
+              @if(video.thumbnailUrl)
+                <img src="{{ video.thumbnailUrl }}" alt="" loading="lazy" class="size-full object-cover" />
+              @else
+                <span class="flex size-full items-center justify-center text-muted-foreground">
+                  <span class="icon-[lucide--play] size-5" aria-hidden="true"></span>
+                </span>
+              @end
+            </div>
+            <div class="flex min-w-0 flex-col gap-1">
+              <p class="line-clamp-2 text-sm font-medium leading-5 text-foreground">{{ video.title }}</p>
+              <p class="truncate text-xs text-muted-foreground">{{ video.channel }}</p>
+              <p class="text-xs text-muted-foreground">
+                {{ video.views.toLocaleString('pt-BR') }}
+                {{ video.views === 1 ? 'visualização' : 'visualizações' }}
+                @if(video.postedAt)
+                  · {{ video.postedAt }}
+                @end
+              </p>
+            </div>
+          </a>
+        </li>
+      @end
+    </ul>
+  @else
+    <div class="relative flex flex-col gap-1 overflow-hidden rounded-control bg-surface p-4">
+      @if(isChristmasSeason())
+        @!xmas.snow({ count: 10 })
+      @end
+      <p class="relative text-sm font-medium">Ainda não há outros vídeos</p>
+      <p class="relative text-sm text-muted-foreground">
+        Enquanto isso, que tal
+        <a href="{{ route('exercises.index') }}" class="text-primary-text hover:underline">praticar exercícios</a>
+        ou
+        <a href="{{ route('datasets.list') }}" class="text-primary-text hover:underline">explorar datasets</a>?
+      </p>
+    </div>
+  @end
+</aside>

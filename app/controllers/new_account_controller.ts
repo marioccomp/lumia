@@ -4,6 +4,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import mail from '@adonisjs/mail/services/main'
 import { renderEmail } from '../../config/mail.ts'
 import generateUsername from '#services/users/generate_username'
+import env from '#start/env'
 
 /**
  * NewAccountController handles user registration.
@@ -28,9 +29,12 @@ export default class NewAccountController {
       username: await generateUsername(payload.email),
     })
 
-    const html = await renderEmail('emails/welcome_email', { user })
+    const html = await renderEmail('emails/welcome_email', {
+      user,
+      siteUrl: `${env.get('APP_URL')}/`,
+    })
     await mail.send((message) => {
-      message.to(user.email).subject('Welcome to our app!').html(html)
+      message.to(user.email).subject('Que bom ter você no Lumia').html(html)
     })
 
     await auth.use('web').login(user)

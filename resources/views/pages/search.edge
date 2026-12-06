@@ -1,0 +1,88 @@
+@layout()
+  <section class="flex flex-col gap-6">
+    <header class="flex flex-col gap-1">
+      @if(q)
+        <h1 class="text-2xl font-semibold">Resultados para "{{ q }}"</h1>
+        <p class="text-sm text-muted-foreground">
+          {{ total }} {{ total === 1 ? 'resultado encontrado' : 'resultados encontrados' }}
+        </p>
+      @else
+        <h1 class="text-2xl font-semibold">Buscar</h1>
+        <p class="text-sm text-muted-foreground">
+          Digite algo na barra de busca para encontrar vídeos, exercícios e datasets.
+        </p>
+      @end
+    </header>
+
+    @if(q)
+      @let(tabs = [
+        { value: 'todos', label: 'Tudo' },
+        { value: 'videos', label: 'Vídeos' },
+        { value: 'exercicios', label: 'Exercícios' },
+        { value: 'datasets', label: 'Datasets' },
+      ])
+      <div class="flex gap-6 overflow-x-auto border-b border-border" role="group" aria-label="Filtrar resultados">
+        @each(tab in tabs)
+          <a
+            href="{{ route('search', {}, { qs: { q, tipo: tab.value === 'todos' ? undefined : tab.value } }) }}"
+            class="shrink-0 border-b-2 px-1 pb-3 text-sm font-medium transition-colors hover:text-foreground {{ type === tab.value ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground' }}"
+          >{{ tab.label }}</a>
+        @end
+      </div>
+    @end
+
+    @if(q && total === 0)
+      <div class="flex flex-col items-center gap-2 rounded-card border border-dashed border-border p-12 text-center">
+        <span class="icon-[lucide--search-x] size-8 text-muted-foreground" aria-hidden="true"></span>
+        <p class="font-medium">Nada encontrado</p>
+        <p class="text-sm text-muted-foreground">
+          Tente outras palavras ou um termo mais curto.
+        </p>
+      </div>
+    @end
+
+    @if(videos.length)
+      <div class="flex flex-col gap-4">
+        <h2 class="text-lg font-semibold">Vídeos</h2>
+        <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]" x-data>
+          @each(video in videos)
+            <a href="{{ route('videos.show', { id: video.id }) }}">
+              @!video.card({
+                id: video.id,
+                title: video.title,
+                thumbnailUrl: video.thumbnailUrl,
+                channelId: video.channelId,
+                channel: video.channel,
+                views: video.views,
+                duration: '12:34',
+                postedAt: video.postedAt,
+              })
+            </a>
+          @end
+        </div>
+      </div>
+    @end
+
+    @if(exercises.length)
+      <div class="flex flex-col gap-4">
+        <h2 class="text-lg font-semibold">Exercícios</h2>
+        <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
+          @each(exercise in exercises)
+            @!exercise.card({ item: exercise })
+          @end
+        </div>
+      </div>
+    @end
+
+    @if(datasets.length)
+      <div class="flex flex-col gap-4">
+        <h2 class="text-lg font-semibold">Datasets</h2>
+        <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
+          @each(dataset in datasets)
+            @!dataset.card({ item: dataset })
+          @end
+        </div>
+      </div>
+    @end
+  </section>
+@end

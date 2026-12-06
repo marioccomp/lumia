@@ -1,0 +1,30 @@
+@layout()
+  <div class="explore-page">
+    <section>
+      <div class="section-header">
+        <h2>Vídeos</h2>
+      </div>
+
+      <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]" x-data>
+        @each(video in videos)
+          <a href="{{ route('videos.show', { id: video.id }) }}">
+            @!video.card({
+              id: video.id,
+              title: video.title,
+              thumbnailUrl: video.thumbnailUrl,
+              channelId: video.channelId,
+              channel: video.channel,
+              views: video.views,
+              duration: '12:34',
+              postedAt: video.postedAt,
+            })
+          </a>
+        @else
+          <p class="col-span-full rounded-card border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            Ainda não há vídeos publicados.
+          </p>
+        @end
+      </div>
+    </section>
+  </div>
+@end

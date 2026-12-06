@@ -1,0 +1,5 @@
+<div class="xmas-snow {{ $props.class || '' }}" aria-hidden="true">
+  @each(i in Array.from({ length: $props.count || 24 }, (_, n) => n))
+    <span style="--x: {{ (i * 37) % 100 }}%; --size: {{ 3 + (i % 4) }}px; --dur: {{ 6 + (i % 5) * 1.5 }}s; --delay: -{{ (i * 0.9) % 9 }}s; --drift: {{ i % 2 ? 14 : -14 }}px"></span>
+  @end
+</div>

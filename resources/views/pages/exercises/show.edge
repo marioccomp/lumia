@@ -1,0 +1,222 @@
+@layout()
+  <section class="flex flex-col gap-6">
+    <header class="flex flex-col gap-3">
+      @link({
+        route: 'exercises.index',
+        class: 'inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground',
+      })
+        <span class="icon-[lucide--arrow-left] size-4" aria-hidden="true"></span>
+        Exercícios
+      @end
+
+      <div class="flex flex-wrap items-start gap-4">
+        <div class="flex min-w-0 flex-col gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            @!exercise.difficultyBadge({
+              difficulty: exercise.difficulty,
+              label: exercise.difficultyLabel,
+            })
+            <span
+              class="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-xs text-muted-foreground"
+            >
+              {{ exercise.kindLabel }}
+            </span>
+            @if(solved)
+              <span
+                class="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-xs font-medium text-success"
+              >
+                <span class="icon-[lucide--circle-check] size-3.5" aria-hidden="true"></span>
+                Resolvido
+              </span>
+            @end
+          </div>
+          <h1 class="text-2xl font-semibold">{{ exercise.title }}</h1>
+          <p class="text-xs text-muted-foreground">
+            Criado por {{ isOwner ? 'você' : (exercise.user.fullName ?? 'Comunidade') }}
+          </p>
+        </div>
+
+        @if(isOwner)
+          <div class="flex w-full flex-wrap gap-2 lg:ml-auto lg:w-auto">
+            @link({
+              route: 'exercises.edit',
+              routeParams: { id: exercise.id },
+              class:
+                'inline-flex items-center justify-center gap-2 rounded-control border border-border bg-surface px-3 py-2 text-sm text-foreground transition-colors hover:bg-border',
+            })
+              <span class="icon-[lucide--pencil] size-4" aria-hidden="true"></span>
+              Editar
+            @end
+            @form({
+              route: 'exercises.destroy',
+              routeParams: { id: exercise.id },
+              'x-data': true,
+              '@submit.prevent': `confirmModal({
+                title: 'Excluir exercício?',
+                description: 'O exercício e todas as tentativas serão apagados. Essa ação não pode ser desfeita.',
+                buttonText: 'Excluir',
+                onConfirm: () => $el.submit(),
+              })`,
+            })
+              @button({
+                type: 'submit',
+                class:
+                  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-control border border-live/30 bg-live/10 px-3 py-2 text-sm text-live transition-colors hover:bg-live/20',
+              })
+                <span class="icon-[lucide--trash-2] size-4" aria-hidden="true"></span>
+                Excluir
+              @end
+            @end
+          </div>
+        @end
+      </div>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="flex min-w-0 flex-col gap-6">
+        <article class="flex flex-col gap-2 rounded-card border border-border bg-card p-6">
+          <h2 class="text-sm font-semibold text-muted-foreground">Enunciado</h2>
+          <p class="whitespace-pre-line break-words">{{ exercise.statement }}</p>
+        </article>
+
+        @if(auth.user)
+          <div
+            class="flex flex-col gap-4 rounded-card border border-border bg-card p-6"
+            x-data="exerciseSolver"
+            data-exercise-id="{{ exercise.id }}"
+            data-dataset-id="{{ dataset.id }}"
+            data-columns="{{ JSON.stringify(dataset.columns) }}"
+            data-has-answer-key="{{ exercise.hasAnswerKey ? 'true' : 'false' }}"
+            data-solved="{{ solved ? 'true' : 'false' }}"
+            data-initial-query="{{ lastQuery ?? '' }}"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-lg font-semibold">Sua solução</h2>
+              <p class="text-xs text-muted-foreground">
+                A tabela se chama <code class="text-foreground">dataset</code>
+              </p>
+            </div>
+
+            <div
+              x-ref="editor"
+              class="overflow-hidden rounded-control border border-border [&_.cm-editor]:min-h-48 [&_.cm-editor]:max-h-96"
+            ></div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <p x-show="loading" class="mr-auto text-sm text-muted-foreground">Executando...</p>
+              @!ui.button({
+                text: 'Executar',
+                variant: 'secondary',
+                '@click': 'run()',
+                ':disabled': 'loading',
+              })
+              @!ui.button({
+                text: exercise.hasAnswerKey ? 'Verificar resposta' : 'Marcar como feito',
+                '@click': 'verify()',
+                ':disabled': 'loading',
+              })
+            </div>
+
+            <p
+              x-show="error"
+              x-text="error"
+              class="rounded-control border border-live/30 bg-live/10 px-3 py-2 text-sm text-live"
+            ></p>
+
+            <template x-if="feedback && feedback.correct">
+              <div class="flex items-center gap-2 rounded-control border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
+                <span class="icon-[lucide--circle-check] size-4 shrink-0" aria-hidden="true"></span>
+                <span x-text="hasAnswerKey ? 'Correto! Seu resultado bate com o gabarito.' : 'Feito! Sua consulta rodou sem erros.'"></span>
+              </div>
+            </template>
+            <template x-if="feedback && !feedback.correct">
+              <div class="flex items-start gap-2 rounded-control border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+                <span class="icon-[lucide--triangle-alert] mt-0.5 size-4 shrink-0" aria-hidden="true"></span>
+                <span>
+                  <span class="font-medium">Ainda não.</span>
+                  <span x-text="feedback.reason"></span>
+                </span>
+              </div>
+            </template>
+
+            <div x-show="result" class="flex flex-col gap-2">
+              <p class="text-xs text-muted-foreground">
+                <span x-text="result && `${result.columns} coluna(s) × ${result.rows} linha(s)`"></span>
+                <span x-show="result && result.truncated">(mostrando só as primeiras {{ limits.maxRows }})</span>
+              </p>
+              <div
+                x-ref="result"
+                class="overflow-x-auto [&_.gridjs-table]:table-auto [&_td]:whitespace-nowrap"
+              ></div>
+            </div>
+          </div>
+        @else
+          <div class="flex flex-col items-center gap-3 rounded-card border border-dashed border-border p-10 text-center">
+            <span class="icon-[lucide--lock] size-6 text-muted-foreground" aria-hidden="true"></span>
+            <p class="text-sm text-muted-foreground">Entre na sua conta para resolver este exercício.</p>
+            @!link({
+              route: 'session.create',
+              text: 'Entrar',
+              class:
+                'rounded-control bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover',
+            })
+          </div>
+        @end
+      </div>
+
+      <aside class="flex flex-col gap-4">
+        <div class="flex flex-col gap-3 rounded-card border border-border bg-card p-5">
+          <div class="flex items-center gap-2">
+            <span class="icon-[lucide--database] size-4 text-primary-text" aria-hidden="true"></span>
+            <h2 class="font-semibold">{{ dataset.name }}</h2>
+          </div>
+          @if(dataset.description)
+            <p class="text-sm text-muted-foreground">{{ dataset.description }}</p>
+          @end
+          <p class="text-xs text-muted-foreground">
+            {{ (dataset.rowCount ?? 0).toLocaleString('pt-BR') }} linhas ·
+            {{ dataset.columns.length }} colunas
+          </p>
+          <ul class="flex flex-col divide-y divide-border rounded-control border border-border text-sm">
+            @each(column in dataset.columns)
+              <li class="flex items-center justify-between gap-2 px-3 py-1.5">
+                <span class="truncate font-medium">{{ column.name }}</span>
+                <span class="shrink-0 text-xs text-muted-foreground">{{ column.type }}</span>
+              </li>
+            @end
+          </ul>
+          @link({
+            route: 'dataset.show',
+            routeParams: { id: dataset.id },
+            class: 'text-sm text-primary-text hover:underline',
+          })
+            Abrir o dataset completo
+          @end
+        </div>
+
+        @if(expectedShape)
+          <div class="flex flex-col gap-2 rounded-card border border-border bg-card p-5">
+            <h2 class="text-sm font-semibold">Resultado esperado</h2>
+            <p class="text-sm text-muted-foreground">
+              {{ expectedShape.columns }} coluna(s) × {{ expectedShape.rows }} linha(s)
+            </p>
+            <p class="text-xs text-muted-foreground">
+              @if(exercise.orderMatters)
+                A ordem das linhas é avaliada.
+              @else
+                As linhas podem vir em qualquer ordem.
+              @end
+              O nome das colunas não importa, mas a ordem delas sim.
+            </p>
+          </div>
+        @end
+
+        <div class="flex flex-col gap-1 rounded-card border border-border bg-surface p-5 text-xs text-muted-foreground">
+          <p class="font-medium text-foreground">Limites</p>
+          <p>Só consultas SELECT, uma por vez.</p>
+          <p>Até {{ limits.maxRows }} linhas, com tempo máximo de {{ limits.timeoutSeconds }}s.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+@end

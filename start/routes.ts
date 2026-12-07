@@ -106,6 +106,10 @@ router
   })
 
 router
+  .post('/videos/:id/duration', [controllers.Videos, 'saveDuration'])
+  .where('id', router.matchers.number())
+
+router
   .get('/videos/:id', [controllers.Videos, 'show'])
   .as('videos.show')
   .where('id', router.matchers.number())

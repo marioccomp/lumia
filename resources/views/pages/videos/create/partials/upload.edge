@@ -1,7 +1,24 @@
 <div
   class="flex flex-col gap-[10px]"
   id="step-upload"
-  x-data="{ etapa: 1, arquivo: null, previaUrl:null, arquivoThumbnail: null, previaThumbnailUrl: null,}"
+  x-data="{
+    etapa: 1,
+    arquivo: null,
+    previaUrl: null,
+    arquivoThumbnail: null,
+    previaThumbnailUrl: null,
+    arrastando: false,
+    soltarVideo(event) {
+      this.arrastando = false
+      if (this.previaUrl) return
+      const solto = [...event.dataTransfer.files].find((f) => f.type.startsWith('video/'))
+      if (!solto) return
+      const transferencia = new DataTransfer()
+      transferencia.items.add(solto)
+      this.$refs.videoInput.files = transferencia.files
+      this.$refs.videoInput.dispatchEvent(new Event('change'))
+    },
+  }"
 >
   @!video.header({
     title: 'Enviar vídeo',
@@ -31,8 +48,11 @@
   >
     <div class="flex flex-col items-center pt-6" x-show="etapa === 1">
       <div
-        class="max-w-[1000px] w-full flex flex-col gap-[14px] rounded-2xl justify-center items-center bg-surface border-2 border-dashed overflow-hidden"
-        :class="{ 'h-[clamp(320px,45dvh,440px)] p-6': !previaUrl }"
+        class="max-w-[1000px] w-full flex flex-col gap-[14px] rounded-2xl justify-center items-center bg-surface border-2 border-dashed overflow-hidden transition-colors"
+        :class="{ 'h-[clamp(320px,45dvh,440px)] p-6': !previaUrl, 'border-ring bg-ring/10': arrastando }"
+        @dragover.prevent="if (!previaUrl) arrastando = true"
+        @dragleave.prevent="if (!$el.contains($event.relatedTarget)) arrastando = false"
+        @drop.prevent="soltarVideo($event)"
       >
         <div
           class="bg-background border rounded-full size-14 flex items-center justify-center"

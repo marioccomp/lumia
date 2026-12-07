@@ -10,6 +10,27 @@
       <media-provider></media-provider>
       <media-video-layout></media-video-layout>
     </media-player>
+    @if(!video.duration)
+      <script>
+        (() => {
+          const player = document.querySelector('media-player');
+          let sent = false;
+          player?.addEventListener('duration-change', (event) => {
+            const seconds = Number(event.detail ?? player.state?.duration);
+            if (sent || !Number.isFinite(seconds) || seconds <= 0) return;
+            sent = true;
+            fetch('/videos/{{ video.id }}/duration', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+              },
+              body: JSON.stringify({ duration: seconds }),
+            });
+          });
+        })();
+      </script>
+    @end
 
     <p class="font-semibold text-[22px] text-foreground">{{ video.title }}</p>
     <div class="flex justify-between">

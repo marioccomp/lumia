@@ -46,6 +46,7 @@ export type ScannedRoutes = {
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'dataset.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
+    'videos.save_duration': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'videos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'channels.show': { paramsTuple: [ParamValue]; params: {'username': ParamValue} }
   }
@@ -108,6 +109,7 @@ export type ScannedRoutes = {
     'exercises.store': { paramsTuple?: []; params?: {} }
     'exercises.attempt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'exercises.hint': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'videos.save_duration': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'user_subscribes.unsubscribe': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

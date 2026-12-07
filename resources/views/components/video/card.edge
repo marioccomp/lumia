@@ -75,7 +75,9 @@
           @else
             {{ channel }}
           @end
-          · {{ duration }}
+          @if(duration)
+            · {{ duration }}
+          @end
         </span>
       </p>
       <p class="font-normal text-muted-foreground text-xs">

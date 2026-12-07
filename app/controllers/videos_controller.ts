@@ -358,4 +358,19 @@ export default class VideosController {
     await savedVideo.delete()
     return response.noContent()
   }
+
+  async saveDuration({ params, request, response }: HttpContext) {
+    const seconds = Number(request.input('duration'))
+    if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 6 * 3600) {
+      return response.badRequest({ message: 'Duração inválida' })
+    }
+
+    const video = await Video.findOrFail(params.id)
+    if (video.duration) return response.noContent()
+
+    video.duration = Math.round(seconds)
+    await video.save()
+    await invalidateVideoListings()
+    return response.noContent()
+  }
 }

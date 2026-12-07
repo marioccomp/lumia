@@ -139,6 +139,33 @@
               </div>
             </template>
 
+            <div x-show="canAskHint || hint || hintError" class="flex flex-col gap-2">
+              <button
+                type="button"
+                x-show="canAskHint && !hintLoading"
+                @click="askHint()"
+                class="flex w-fit cursor-pointer items-center gap-1.5 text-sm font-medium text-primary-text hover:underline"
+              >
+                <span class="icon-[lucide--lightbulb] size-4" aria-hidden="true"></span>
+                <span x-text="hint ? 'Pedir outra dica' : 'Pedir dica'"></span>
+              </button>
+              <p x-show="hintLoading" class="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <span class="icon-[lucide--loader-circle] size-4 animate-spin" aria-hidden="true"></span>
+                Pensando numa dica...
+              </p>
+              <p x-show="hintError" x-text="hintError" class="text-sm text-live"></p>
+              <div
+                x-show="hint"
+                class="flex items-start gap-2.5 rounded-control border border-primary/25 bg-primary/5 px-3 py-2.5 text-sm"
+              >
+                <span class="icon-[lucide--lightbulb] mt-0.5 size-4 shrink-0 text-primary-text" aria-hidden="true"></span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="text-xs font-medium text-primary-text">Dica do tutor</span>
+                  <p x-text="hint" class="whitespace-pre-line leading-relaxed text-foreground"></p>
+                </div>
+              </div>
+            </div>
+
             <div x-show="result" class="flex flex-col gap-2">
               <p class="text-xs text-muted-foreground">
                 <span x-text="result && `${result.columns} coluna(s) × ${result.rows} linha(s)`"></span>

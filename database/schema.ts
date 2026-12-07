@@ -141,6 +141,17 @@ export class LikeSchema extends BaseModel {
   declare videoId: number
 }
 
+export class RateLimitSchema extends BaseModel {
+  static $columns = ['expire', 'key', 'points'] as const
+  $columns = RateLimitSchema.$columns
+  @column()
+  declare expire: bigint | number | null
+  @column({ isPrimary: true })
+  declare key: string
+  @column()
+  declare points: number
+}
+
 export class SavedVideoSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'userId', 'videoId'] as const
   $columns = SavedVideoSchema.$columns
@@ -152,6 +163,19 @@ export class SavedVideoSchema extends BaseModel {
   declare userId: number
   @column()
   declare videoId: number
+}
+
+export class SessionSchema extends BaseModel {
+  static $columns = ['data', 'expiresAt', 'id', 'userId'] as const
+  $columns = SessionSchema.$columns
+  @column()
+  declare data: string
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare userId: string | null
 }
 
 export class UserSubscribeSchema extends BaseModel {

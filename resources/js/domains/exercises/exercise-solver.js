@@ -15,6 +15,10 @@ export default function exerciseSolver() {
     solved: false,
     result: null,
 
+    hint: null,
+    hintLoading: false,
+    hintError: null,
+
     init() {
       const data = this.$el.dataset
       this.exerciseId = data.exerciseId
@@ -64,11 +68,31 @@ export default function exerciseSolver() {
       })
     },
 
+    get canAskHint() {
+      return Boolean(this.error || (this.feedback && !this.feedback.correct))
+    },
+
+    async askHint() {
+      if (this.hintLoading) return
+      this.hintLoading = true
+      this.hintError = null
+      try {
+        const data = await postJson(`/exercicios/${this.exerciseId}/dica`, { query: this.query() })
+        this.hint = data.hint
+      } catch (e) {
+        this.hintError = e.message
+      } finally {
+        this.hintLoading = false
+      }
+    },
+
     async request(fn) {
       if (this.loading) return
       this.loading = true
       this.error = null
       this.feedback = null
+      this.hint = null
+      this.hintError = null
       try {
         await fn()
       } catch (e) {

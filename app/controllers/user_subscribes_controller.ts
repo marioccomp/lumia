@@ -14,7 +14,7 @@ export default class UserSubscribesController {
       })
     }
 
-    const subscription = await UserSubscribe.firstOrCreate({
+    await UserSubscribe.firstOrCreate({
       channelId,
       subscriberId,
     })

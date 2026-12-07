@@ -164,7 +164,7 @@ export default class VideosController {
     })
   }
 
-  async created({ params, request, response, auth, view }: HttpContext) {
+  async created({ params, auth, view }: HttpContext) {
     try {
       const user = auth.getUserOrFail()
       const id = params.id
@@ -180,7 +180,7 @@ export default class VideosController {
     }
   }
 
-  async show({ params, request, response, auth, view }: HttpContext) {
+  async show({ params, request, auth, view }: HttpContext) {
     try {
       const user = auth.user
       const id = params.id
@@ -336,7 +336,7 @@ export default class VideosController {
 
     logger.info(`usuario ${user.fullName} salvando no video id ${id}`)
 
-    const savedVideo = await SavedVideo.firstOrCreate({ videoId: id, userId: user.id })
+    await SavedVideo.firstOrCreate({ videoId: id, userId: user.id })
 
     return response.status(201).json({
       message: 'Video salvo com sucesso',

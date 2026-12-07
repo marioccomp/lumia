@@ -13,8 +13,8 @@ export const controllers = {
   Likes: () => import('#controllers/likes_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
   SavedVideos: () => import('#controllers/saved_videos_controller'),
+  Search: () => import('#controllers/search_controller'),
   Session: () => import('#controllers/session_controller'),
   UserSubscribes: () => import('#controllers/user_subscribes_controller'),
   Videos: () => import('#controllers/videos_controller'),
-  Search: () => import('#controllers/search_controller'),
 }

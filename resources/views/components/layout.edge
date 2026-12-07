@@ -25,5 +25,11 @@
       {{{ await $slots.main() }}}
     </main>
     @!modal({})
+    @if(azureInstance)
+      <div class="fixed bottom-3 left-3 z-40 flex items-center gap-1.5 rounded-full border bg-background/90 px-2.5 py-1 font-mono text-[11px] text-muted-foreground shadow-sm backdrop-blur" title="Instância do App Service que respondeu esta página">
+        <span class="size-1.5 rounded-full bg-emerald-500"></span>
+        instância {{ azureInstance }}
+      </div>
+    @end
   </body>
 </html>

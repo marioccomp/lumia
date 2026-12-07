@@ -306,7 +306,7 @@
 
         <div class="flex flex-wrap items-center justify-end gap-3">
           @!link({
-            route: 'channels.me',
+            href: channelUser.channelUrl ?? route('channels.me'),
             text: 'Cancelar',
             class:
               'inline-flex items-center justify-center rounded-control px-4 py-2 text-sm transition-colors hover:bg-surface',

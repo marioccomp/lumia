@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en-us">
+<html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content="{{ csrfToken }}" />
-    <title>AdonisJS - A fully featured web framework for Node.js</title>
+    @let(pageTitle = $props.get('title'))
+    <title>{{ pageTitle ? `${pageTitle} · Lumia` : 'Lumia · Videos e prática' }}</title>
     <script>
       (function () {
         var t = localStorage.getItem('theme');
@@ -24,5 +25,11 @@
       {{{ await $slots.main() }}}
     </main>
     @!modal({})
+    @if(azureInstance)
+      <div class="fixed bottom-3 left-3 z-40 flex items-center gap-1.5 rounded-full border bg-background/90 px-2.5 py-1 font-mono text-[11px] text-muted-foreground shadow-sm backdrop-blur" title="Instância do App Service que respondeu esta página">
+        <span class="size-1.5 rounded-full bg-emerald-500"></span>
+        instância {{ azureInstance }}
+      </div>
+    @end
   </body>
 </html>

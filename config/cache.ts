@@ -1,5 +1,4 @@
 import env from '#start/env'
-import app from '@adonisjs/core/services/app'
 import { defineConfig, store, drivers } from '@adonisjs/cache'
 
 const cacheConfig = defineConfig({
@@ -16,6 +15,10 @@ const cacheConfig = defineConfig({
           directory: 'tmp/cache',
         })
       ),
+
+    database: store().useL2Layer(
+      drivers.database({ connectionName: env.get('DB_CONNECTION', 'sqlite') })
+    ),
   },
 })
 

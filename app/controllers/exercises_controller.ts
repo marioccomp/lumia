@@ -7,6 +7,7 @@ import toExerciseCard, { solvedExerciseIds } from '#services/exercises/to_exerci
 import { attemptValidator, exerciseValidator } from '#validators/exercise'
 import type { HttpContext } from '@adonisjs/core/http'
 import logger from '@adonisjs/core/services/logger'
+import { HintUnavailableError, askForHint } from '#services/exercises/hint_tutor'
 
 const DATASET_LIMITS = {
   maxFileSize: '10 MB',
@@ -282,5 +283,54 @@ export default class ExercisesController {
       correct: grade.correct,
       reason: grade.correct ? null : grade.reason,
     })
+  }
+
+  async hint({ request, params, auth, response }: HttpContext) {
+    const user = auth.getUserOrFail()
+    const { query } = await request.validateUsing(attemptValidator)
+
+    const exercise = await this.visibleExercises(user.id)
+      .where('id', params.id)
+      .preload('dataset')
+      .firstOrFail()
+
+    const expected: ExpectedResult | null =
+      exercise.hasAnswerKey && exercise.expectedResult ? JSON.parse(exercise.expectedResult) : null
+
+    let problem: string
+    try {
+      const result = await runDatasetQuery(exercise.dataset, query)
+      const grade = expected
+        ? gradeResult(result, expected, Boolean(exercise.orderMatters))
+        : ({ correct: true } as const)
+
+      if (grade.correct) {
+        return response.ok({
+          hint: 'Sua consulta já está certa! Clique em "Verificar resposta" para registrar.',
+        })
+      }
+      problem = `A consulta rodou, mas o resultado não bate com o gabarito: ${grade.reason}`
+    } catch (e) {
+      if (!(e instanceof QueryError)) throw e
+      problem = `Erro do DuckDB: ${e.message}`
+    }
+
+    try {
+      const hint = await askForHint({
+        statement: exercise.statement,
+        difficulty: exercise.difficultyLabel,
+        columns: exercise.dataset.columns,
+        studentQuery: query,
+        problem,
+        expected,
+        referenceQuery: exercise.solutionSql,
+      })
+      return response.ok({ hint })
+    } catch (e) {
+      if (e instanceof HintUnavailableError) {
+        return response.serviceUnavailable({ error: e.message })
+      }
+      throw e
+    }
   }
 }

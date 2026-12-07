@@ -7,9 +7,13 @@
 |
 */
 
+import env from '#start/env'
+import { timingSafeEqual } from 'node:crypto'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
+import { USERNAME_ROUTE_PATTERN } from '#services/users/reserved_usernames'
+import { hintIpThrottle, hintUserThrottle, signupThrottle } from '#start/limiter'
 
 router.get('/', [controllers.Home, 'show']).as('home')
 router.get('/videos', [controllers.Videos, 'list']).as('videos.list')
@@ -19,7 +23,7 @@ router.get('/busca', [controllers.Search, 'index']).as('search')
 router
   .group(() => {
     router.get('signup', [controllers.NewAccount, 'create'])
-    router.post('signup', [controllers.NewAccount, 'store'])
+    router.post('signup', [controllers.NewAccount, 'store']).use(signupThrottle)
 
     router.get('login', [controllers.Session, 'create'])
     router.post('login', [controllers.Session, 'store'])
@@ -69,6 +73,11 @@ router
       .post('/exercicios/:id/tentativas', [controllers.Exercises, 'attempt'])
       .as('exercises.attempt')
       .where('id', router.matchers.number())
+    router
+      .post('/exercicios/:id/dica', [controllers.Exercises, 'hint'])
+      .as('exercises.hint')
+      .where('id', router.matchers.number())
+      .use([hintIpThrottle, hintUserThrottle])
   })
   .use(middleware.auth())
 
@@ -84,7 +93,13 @@ router.get('datasets/:id', [controllers.Datasets, 'show']).as('dataset.show')
 router
   .get('/health/ready', [controllers.HealthChecks, 'ready'])
   .use(({ request, response }, next) => {
-    if (request.header('x-monitoring-secret') === 'some_secret_value') {
+    const secret = env.get('MONITORING_SECRET')
+    const received = request.header('x-monitoring-secret') ?? ''
+    if (
+      secret &&
+      received.length === secret.length &&
+      timingSafeEqual(Buffer.from(received), Buffer.from(secret))
+    ) {
       return next()
     }
     return response.unauthorized({ message: 'Unauthorized access' })
@@ -99,6 +114,6 @@ router
   .get('/:username', [controllers.Channel, 'show'])
   .as('channels.show')
   .where('username', {
-    match: /^@[a-zA-Z0-9_]+$/,
-    cast: (value) => value.slice(1).toLowerCase(),
+    match: USERNAME_ROUTE_PATTERN,
+    cast: (value) => value.toLowerCase(),
   })

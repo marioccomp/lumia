@@ -1,7 +1,5 @@
 import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
-import mail from '@adonisjs/mail/services/main'
-import { renderEmail } from '../../config/mail.ts'
 /**
  * SessionController handles user authentication and session management.
  * It provides methods for displaying the login page, authenticating users,

@@ -72,6 +72,7 @@
     "@adonisjs/shield": "^9.0.0",
     "@adonisjs/static": "^2.0.1",
     "@adonisjs/vite": "^6.0.0",
+    "@azure/monitor-opentelemetry": "^1.21.0",
     "@azure/storage-blob": "^12.34.0",
     "@codemirror/lang-sql": "^6.10.0",
     "@codemirror/language": "6.13.1",
